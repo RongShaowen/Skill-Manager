@@ -7,17 +7,6 @@ from ui.theme import (
 )
 
 
-class GlowFrame(ctk.CTkFrame):
-    """Frame with a subtle glowing border."""
-
-    def __init__(self, master, glow_color=None, **kw):
-        kw.setdefault("fg_color", COLORS["bg_card"])
-        kw.setdefault("corner_radius", 8)
-        kw.setdefault("border_width", 1)
-        kw.setdefault("border_color", glow_color or COLORS["border"])
-        super().__init__(master, **kw)
-
-
 def _darken(hex_color: str, factor: float = 0.25) -> str:
     """Blend a hex color toward black for badge backgrounds."""
     h = hex_color.lstrip("#")

@@ -1,7 +1,9 @@
 """Main application window.
 
-V1.4.1 — marketplace removed, security + dedup preserved.
-Layout restored to V1.2 style (no marketplace panel).
+Local skill governance console: discover, inspect, sync and delete
+skills that already exist on this machine. Remote skill fetching was
+removed permanently (see docs/adr/0001-no-remote-skill-fetch.md);
+the top bar intentionally has no download or marketplace entry.
 """
 
 __version__ = "1.4.1"
@@ -15,7 +17,6 @@ from ui.theme import COLORS, FONT_HEADING, FONT_BODY, WINDOW_W, WINDOW_H
 from ui.sidebar import Sidebar
 from ui.skill_detail import DetailPanel
 from ui.components import ScrollableCardGrid
-from ui.download_dialog import DownloadDialog
 from utils.i18n import t
 from core.scanner import scan_all_skills, SkillInfo
 from core.manager import (
@@ -86,24 +87,13 @@ class App(ctk.CTk):
         )
         self._search_entry.grid(row=0, column=0, sticky="w")
 
-        # Action button — download only (marketplace removed)
-        btn_frame = ctk.CTkFrame(topbar, fg_color="transparent")
-        btn_frame.grid(row=0, column=1, sticky="e")
-
-        self._download_btn = ctk.CTkButton(
-            btn_frame, text=f"  {t('btn_download')}", font=FONT_BODY,
-            fg_color=COLORS["accent_green"], hover_color="#059669",
-            text_color="#ffffff", height=34, corner_radius=6,
-            command=self._open_download
-        )
-        self._download_btn.pack(side="right")
-
-        # Skill count label
+        # Skill count label (top bar holds search + count only;
+        # no download/marketplace entry by design, ADR 0001)
         self._count_label = ctk.CTkLabel(
             topbar, text="", font=FONT_BODY,
             text_color=COLORS["text_dim"]
         )
-        self._count_label.grid(row=0, column=2, padx=(12, 0), sticky="e")
+        self._count_label.grid(row=0, column=1, padx=(12, 0), sticky="e")
 
         # ── Skill grid (scrollable) ───────────────────────────
         self._card_grid = ScrollableCardGrid(center, on_select=self._on_skill_select)
@@ -202,8 +192,3 @@ class App(ctk.CTk):
             except Exception as e:
                 messagebox.showerror(t("sync_fail"), str(e))
 
-    def _open_download(self):
-        DownloadDialog(self, on_complete=self._on_download_complete)
-
-    def _on_download_complete(self, path: str):
-        self._load_skills()
