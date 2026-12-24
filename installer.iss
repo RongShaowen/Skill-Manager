@@ -2,7 +2,12 @@
 ; Compile with Inno Setup 6+
 
 #define MyAppName "Skill Manager"
-#define MyAppVersion "1.2.0"
+; Version single source is _version.py; the release workflow
+; overrides this default with /DMyAppVersion=<version> and CI
+; verifies the default matches _version.py (tests/test_version.py).
+#ifndef MyAppVersion
+#define MyAppVersion "2.0.0"
+#endif
 #define MyAppPublisher "MiMoCode"
 #define MyAppExeName "SkillManager.exe"
 

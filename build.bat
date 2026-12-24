@@ -18,7 +18,6 @@ echo  Building with PyInstaller...
 pyinstaller --noconfirm --onefile --windowed ^
     --name "SkillManager" ^
     --hidden-import yaml ^
-    --hidden-import requests ^
     --hidden-import customtkinter ^
     --collect-submodules customtkinter ^
     --clean ^

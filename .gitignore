@@ -34,3 +34,6 @@ desktop.ini
 
 # Skill Manager specific
 .skill_manager/
+
+# Installer output
+installer_output/

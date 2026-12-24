@@ -1,7 +1,7 @@
 """Left sidebar with navigation and statistics."""
 
 import customtkinter as ctk
-from ui.theme import COLORS, FONT_BODY, FONT_SMALL, FONT_STAT_NUM
+from ui.theme import COLORS, FONT_BODY, FONT_SMALL, SIDEBAR_W
 from utils.i18n import t
 
 
@@ -11,14 +11,14 @@ class Sidebar(ctk.CTkFrame):
     def __init__(self, master, on_filter=None, **kw):
         kw.setdefault("fg_color", COLORS["bg_sidebar"])
         kw.setdefault("corner_radius", 0)
-        kw.setdefault("width", 200)
+        kw.setdefault("width", SIDEBAR_W)
         super().__init__(master, **kw)
         self._on_filter = on_filter
 
         # ── Title ─────────────────────────────────────────────
         ctk.CTkLabel(
             self, text="Skill Manager", font=("Segoe UI", 16, "bold"),
-            text_color=COLORS["accent_blue"]
+            text_color=COLORS["text_primary"]
         ).pack(pady=(20, 2), padx=16, anchor="w")
 
         ctk.CTkLabel(
@@ -72,10 +72,10 @@ class Sidebar(ctk.CTkFrame):
     def _make_filter_btn(self, key: str, label: str):
         btn = ctk.CTkButton(
             self._filter_frame, text=label, font=FONT_BODY,
-            fg_color=COLORS["bg_input"], hover_color=COLORS["bg_card_hover"],
-            text_color=COLORS["text_primary"],
-            border_width=1, border_color=COLORS["border"],
-            height=32, corner_radius=6, anchor="w",
+            fg_color="transparent", hover_color=COLORS["bg_card_hover"],
+            text_color=COLORS["text_secondary"],
+            border_width=0,
+            height=38, corner_radius=10, anchor="w",
             command=lambda k=key: self._activate(k)
         )
         btn.pack(fill="x", pady=1)
@@ -86,15 +86,13 @@ class Sidebar(ctk.CTkFrame):
         for k, btn in self._filter_buttons.items():
             if k == key:
                 btn.configure(
-                    fg_color=COLORS["accent_blue"],
-                    text_color="#ffffff",
-                    border_color=COLORS["accent_blue"]
+                    fg_color=COLORS["primary_soft"],
+                    text_color=COLORS["primary"],
                 )
             else:
                 btn.configure(
-                    fg_color=COLORS["bg_input"],
-                    text_color=COLORS["text_primary"],
-                    border_color=COLORS["border"]
+                    fg_color="transparent",
+                    text_color=COLORS["text_secondary"],
                 )
         if self._on_filter:
             self._on_filter(key)
@@ -112,7 +110,7 @@ class Sidebar(ctk.CTkFrame):
 
         self._make_filter_btn("all", t("all"))
         for cat, cnt in cat_counts.items():
-            self._make_filter_btn(cat, f"{cat} ({cnt})")
+            self._make_filter_btn(cat, f"{t(cat)} ({cnt})")
 
         # Rebuild legend
         for w in self._legend_frame.winfo_children():
@@ -137,8 +135,5 @@ class Sidebar(ctk.CTkFrame):
 
     @staticmethod
     def _get_version() -> str:
-        try:
-            from app import __version__
-            return __version__
-        except Exception:
-            return "?"
+        from _version import __version__
+        return __version__

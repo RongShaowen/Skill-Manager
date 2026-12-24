@@ -6,7 +6,7 @@ removed permanently (see docs/adr/0001-no-remote-skill-fetch.md);
 the top bar intentionally has no download or marketplace entry.
 """
 
-__version__ = "1.4.1"
+from _version import __version__  # noqa: F401  (re-exported)
 
 import os
 import threading
@@ -32,8 +32,8 @@ class App(ctk.CTk):
 
     def __init__(self):
         super().__init__()
-        ctk.set_appearance_mode("dark")
-        ctk.set_default_color_theme("dark-blue")
+        ctk.set_appearance_mode("light")
+        ctk.set_default_color_theme("blue")
 
         self.title(t("app_title"))
         self.geometry(f"{WINDOW_W}x{WINDOW_H}")
@@ -82,8 +82,8 @@ class App(ctk.CTk):
             placeholder_text=t("search_placeholder"),
             font=FONT_BODY, fg_color=COLORS["bg_input"],
             text_color=COLORS["text_primary"],
-            border_color=COLORS["border"], border_width=1,
-            height=36, corner_radius=6, width=300
+            border_color=COLORS["field"], border_width=1,
+            height=42, corner_radius=12, width=320
         )
         self._search_entry.grid(row=0, column=0, sticky="w")
 
@@ -160,7 +160,7 @@ class App(ctk.CTk):
         from tkinter import messagebox
         msg = t("delete_msg", name=skill.name, path=skill.path)
         if messagebox.askyesno(t("delete_confirm"), msg):
-            if delete_skill(skill.path):
+            if delete_skill(skill.path, source=skill.source):
                 self._all_skills = [s for s in self._all_skills if s.path != skill.path]
                 self._detail.show_empty()
                 # Update stats
