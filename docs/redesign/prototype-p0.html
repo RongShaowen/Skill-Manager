@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skill Manager P0 产品原型 · 交付态</title>
+<style>
+:root{
+  --page:#f5f7fa; --surface:#ffffff; --line:#e3e8ef; --ink:#1a2233; --ink2:#5b687d;
+  --ok:#0f9d6e; --ok-bg:#e8f7f1; --warn:#b7791f; --warn-bg:#fdf5e6;
+  --danger:#d64545; --danger-bg:#fdeeee; --blue:#2563eb; --blue-bg:#eaf1ff;
+  --app-bg:#0a0e17; --app-panel:#111827; --app-card:#1a2332; --app-hover:#1f2d40;
+  --app-input:#0d1520; --app-border:#1e3a5f; --app-text:#f1f5f9; --app-dim:#94a3b8;
+  --app-blue:#3b82f6; --app-green:#10b981; --app-gold:#f59e0b; --app-red:#ef4444;
+  --app-cyan:#06b6d4; --app-purple:#8b5cf6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--page);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 60px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:20px;font-weight:600;letter-spacing:.2px}
+.sub{color:var(--ink2);font-size:12.5px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--ok-bg);color:var(--ok);border:1px solid #bfe8d7;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:500}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.tabs{display:flex;gap:4px;background:#e9edf3;padding:4px;border-radius:10px;width:fit-content;margin-bottom:20px}
+.tab{border:0;background:transparent;padding:8px 18px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:13px;color:var(--ink2)}
+.tab.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,30,50,.08)}
+.view{display:none}.view.on{display:block}
+.note{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:8px;padding:10px 14px;color:var(--ink2);font-size:12.5px;margin-bottom:16px}
+.note b{color:var(--ink);font-weight:600}
+.stage{background:#e9edf3;border:1px dashed #c3ccd9;border-radius:12px;padding:14px 16px;overflow:auto}
+#win-wrap{margin:0 auto;transform-origin:top left}
+.window{width:1100px;height:700px;background:var(--app-bg);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(15,25,45,.18);font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:var(--app-text)}
+.titlebar{height:38px;background:#080c14;border-bottom:1px solid var(--app-border);display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex:0 0 auto}
+.tb-left{font-size:12px;font-weight:600;letter-spacing:2px;color:var(--app-blue)}
+.tb-left span{color:var(--app-gold);margin-right:8px}
+.tb-right{display:flex;align-items:center;gap:14px;color:var(--app-dim);font-size:11px}
+.tb-right i{font-style:normal;opacity:.7}
+.body{display:flex;flex:1;min-height:0}
+.sidebar{width:200px;flex:0 0 200px;background:#0c1220;border-right:1px solid var(--app-border);padding:16px 14px;display:flex;flex-direction:column}
+.side-title{font-size:16px;font-weight:700;color:var(--app-blue)}
+.side-ver{font-size:10px;color:var(--app-dim);margin-top:2px}
+.rule{height:1px;background:var(--app-border);margin:14px 0}
+.side-stat{font-size:11px;color:var(--app-text);margin-bottom:10px}
+.filters{display:flex;flex-direction:column;gap:3px}
+.fbtn{text-align:left;border:1px solid var(--app-border);background:var(--app-input);color:var(--app-text);border-radius:6px;padding:7px 10px;font-size:11px;cursor:pointer;font-family:inherit}
+.fbtn:hover{background:var(--app-hover)}
+.fbtn.on{background:var(--app-blue);border-color:var(--app-blue);color:#fff;font-weight:600}
+.spacer{flex:1}
+.legend-t{font-size:10px;color:var(--app-dim);margin-bottom:6px}
+.legend{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--app-dim);padding:1px 0}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.center{flex:1;background:var(--app-panel);display:flex;flex-direction:column;min-width:0}
+.topbar{height:56px;flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--app-border)}
+.search{width:300px;height:36px;background:var(--app-input);border:1px solid var(--app-border);border-radius:6px;color:var(--app-text);padding:0 12px;font-size:11px;font-family:inherit;outline:none}
+.search::placeholder{color:var(--app-dim)}
+.count{margin-left:auto;font-size:11px;color:var(--app-dim)}
+.noentry{font-size:10px;color:var(--app-green);border:1px dashed #1c5e49;background:#0c1c18;border-radius:5px;padding:4px 9px}
+.grid{flex:1;overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start}
+.card{background:var(--app-card);border:1px solid var(--app-border);border-radius:8px;padding:10px 12px;cursor:pointer;min-height:104px;transition:background .12s,border-color .12s}
+.card:hover{background:var(--app-hover)}
+.card.sel{border-color:var(--app-blue);background:var(--app-hover)}
+.crow{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.bdg{font-family:"Cascadia Code",Consolas,monospace;font-size:9px;font-weight:700;padding:3px 6px;border-radius:4px;letter-spacing:.3px}
+.cname{font-size:14px;font-weight:700;margin-bottom:5px;color:var(--app-text)}
+.cdesc{font-size:10.5px;color:#cbd5e1;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.reserve{margin:0 12px 12px;border:1px dashed #2d4a6f;border-radius:7px;padding:9px 12px;background:#0d1626;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.reserve b{font-size:10px;color:var(--app-gold);font-weight:600}
+.rv{border:1px dashed #2d4a6f;border-radius:5px;padding:4px 10px;font-size:10px;color:var(--app-dim)}
+.detail{width:340px;flex:0 0 340px;background:var(--app-bg);border-left:1px solid var(--app-border);padding:18px;display:flex;flex-direction:column}
+.dtitle{font-size:13px;font-weight:700;margin-bottom:4px}
+.dscroll{flex:1;overflow:auto;padding-right:4px}
+.field{margin-top:12px}
+.fk{font-size:10px;color:var(--app-dim);margin-bottom:2px}
+.fv{font-size:11.5px;color:var(--app-text);word-break:break-all}
+.fv.code{font-family:"Cascadia Code",Consolas,monospace;font-size:10px;color:var(--app-blue)}
+.dbox{background:var(--app-panel);border:1px solid var(--app-border);border-radius:6px;padding:8px 10px;font-size:10.5px;color:#cbd5e1;height:78px;overflow:auto;white-space:pre-wrap}
+.dbox.files{color:var(--app-cyan);font-family:"Cascadia Code",Consolas,monospace;height:92px}
+.dbtns{padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.btn{height:36px;border:0;border-radius:6px;font-size:11.5px;font-family:inherit;font-weight:600;cursor:pointer;color:#fff}
+.btn.blue{background:var(--app-blue)}.btn.blue:hover{background:#2563eb}
+.btn.red{background:var(--app-red)}.btn.red:hover{background:#dc2626}
+.btn.purple{background:var(--app-purple)}.btn.purple:hover{background:#7c3aed}
+.readonly{border:1px solid #5c4718;background:#1a160c;color:var(--app-gold);font-size:10.5px;border-radius:6px;padding:9px;text-align:center}
+.modal-bg{position:absolute;inset:0;background:rgba(4,8,16,.72);display:none;align-items:center;justify-content:center;z-index:5}
+.modal-bg.on{display:flex}
+.modal{width:430px;background:var(--app-panel);border:1px solid var(--app-border);border-radius:10px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal h3{font-size:14px;margin-bottom:8px;color:var(--app-text)}
+.modal p{font-size:11.5px;color:#cbd5e1;margin-bottom:10px}
+.mpath{background:var(--app-input);border:1px solid var(--app-border);border-radius:6px;padding:8px 10px;font-family:"Cascadia Code",Consolas,monospace;font-size:10px;color:var(--app-blue);word-break:break-all;margin-bottom:10px}
+.mrecover{background:var(--ok-bg);color:var(--ok);border:1px solid #bfe8d7;border-radius:6px;padding:8px 10px;font-size:11px;margin-bottom:14px}
+.mbtns{display:flex;gap:8px;justify-content:flex-end}
+.mbtns button{border:0;border-radius:6px;padding:8px 16px;font-size:11.5px;font-family:inherit;cursor:pointer}
+.mcancel{background:var(--app-card);color:var(--app-text);border:1px solid var(--app-border)!important}
+.mok{background:var(--app-red);color:#fff;font-weight:600}
+.toast{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#0c2a20;border:1px solid #1c5e49;color:#8ee7c4;padding:9px 16px;border-radius:7px;font-size:11px;display:none;z-index:6}
+.toast.on{display:block}
+/* 看板 */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.panel.full{grid-column:1/-1}
+.ph{font-size:13.5px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.pill{font-size:10.5px;font-weight:500;background:var(--ok-bg);color:var(--ok);border-radius:20px;padding:2px 9px}
+.pill.b{background:var(--blue-bg);color:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:var(--ink2);font-weight:500;font-size:11px;padding:7px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #f0f3f7;color:var(--ink)}
+tr:last-child td{border-bottom:0}
+.mono{font-family:"Cascadia Code",Consolas,monospace;font-size:11px}
+.yes{color:var(--ok);font-weight:600}.no{color:var(--danger);font-weight:600}
+.flow{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+.step{border:1px solid #bfe8d7;background:var(--ok-bg);color:#0b7a55;border-radius:7px;padding:8px 11px;font-size:11px;font-weight:500;white-space:nowrap}
+.arw{color:#9aa7b8;margin:0 7px;font-size:13px}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:7px 14px;font-size:12px}
+.kv .k{color:var(--ink2)}
+.kv .v{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:#fafbfd;border-radius:6px;padding:5px 10px;font-size:11px;color:var(--ink2)}
+.chip.del{border-color:#f2cccc;background:var(--danger-bg);color:#a33}
+.chip.keep{border-color:#bfe8d7;background:var(--ok-bg);color:#0b7a55}
+ul.tight{padding-left:18px;font-size:12px;color:var(--ink2)}
+ul.tight li{margin:3px 0}
+.foot{margin-top:18px;color:var(--ink2);font-size:11.5px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div style="background:#3b362d;color:#f5f0e6;padding:10px 16px;font:14px/1.6 sans-serif;text-align:center">历史留档：本页深色界面为 v1.4.1 现行界面，P0 界面外壳以 prototype-p0-v2.html 为准；本页保留作 P0 交付态看板与对照。示例数据，非真实扫描结果。</div>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1>Skill Manager P0 产品原型</h1>
+    <div class="sub">v2.0.0 发布基线 · 对应 PRD-P0.md 与 ROADMAP.md 第 2 节 P0 · 仅表现 P0 完成态</div>
+  </div>
+  <div class="badge">3 轮自检 / 终检通过</div>
+</header>
+
+<div class="tabs">
+  <button class="tab on" data-v="v1">应用界面</button>
+  <button class="tab" data-v="v2">交付态看板</button>
+</div>
+
+<div class="view on" id="v1">
+  <div class="note"><b>范围纪律：</b>顶栏无下载、市场、刷新按钮（刷新属 P1-9）；侧栏沿用 v1 来源维度筛选，不出现能力域分类；虚线框为 P1 预留位，本版未启用。深色主题与尺寸取自 <span class="mono">ui/theme.py</span>（1100×700 / 侧栏 200 / 详情 340）。</div>
+  <div class="stage" id="stage">
+    <div id="win-wrap">
+      <div class="window" id="window">
+        <div class="titlebar">
+          <div class="tb-left"><span>◆</span>SKILL MANAGER</div>
+          <div class="tb-right"><span>v2.0.0</span><i>—</i><i>□</i><i>×</i></div>
+        </div>
+        <div class="body">
+          <div class="sidebar">
+            <div class="side-title">Skill Manager</div>
+            <div class="side-ver">v2.0.0</div>
+            <div class="rule"></div>
+            <div class="side-stat" id="sideStat">技能总数 10</div>
+            <div class="rule"></div>
+            <div class="filters" id="filters"></div>
+            <div class="spacer"></div>
+            <div class="legend-t">来源图例</div>
+            <div id="legend"></div>
+          </div>
+
+          <div class="center">
+            <div class="topbar">
+              <input class="search" id="search" placeholder="搜索技能...">
+              <span class="noentry">无技能获取入口（C1）</span>
+              <span class="count" id="count">10 / 10</span>
+            </div>
+            <div class="grid" id="grid"></div>
+            <div class="reserve">
+              <b>P1 预留位 · 本版未启用</b>
+              <span class="rv">harness / callable_by 标注（C2）</span>
+              <span class="rv">能力域分类 · 文档写作 / PPT 创作（C3）</span>
+              <span class="rv">手动刷新（P1-9）</span>
+            </div>
+          </div>
+
+          <div class="detail">
+            <div class="dtitle">技能详情</div>
+            <div class="rule" style="margin:10px 0 4px"></div>
+            <div class="dscroll">
+              <div class="field"><div class="fk">名称</div><div class="fv" id="dName">-</div></div>
+              <div class="field"><div class="fk">来源</div><div class="fv" id="dSource">-</div></div>
+              <div class="field"><div class="fk">路径</div><div class="fv code" id="dPath">-</div></div>
+              <div class="field"><div class="fk">版本</div><div class="fv" id="dVer">-</div></div>
+              <div class="field"><div class="fk">大小</div><div class="fv" id="dSize">-</div></div>
+              <div class="field"><div class="fk">描述</div><div class="dbox" id="dDesc"></div></div>
+              <div class="field"><div class="fk">文件</div><div class="dbox files" id="dFiles"></div></div>
+            </div>
+            <div class="dbtns" id="dBtns"></div>
+          </div>
+        </div>
+
+        <div class="modal-bg" id="modalBg">
+          <div class="modal">
+            <h3>确认移除技能</h3>
+            <p>该操作不再永久删除。技能将移至回收站或备份目录，可随时恢复。</p>
+            <div class="mpath" id="mPath"></div>
+            <div class="mrecover" id="mRecover">可恢复：备份写入 ~/.skill_manager/trash/，并记录 trash_manifest.json</div>
+            <div class="mbtns">
+              <button class="mcancel" id="mCancel">取消</button>
+              <button class="mok" id="mOk">移至备份</button>
+            </div>
+          </div>
+        </div>
+        <div class="toast" id="toast">已移至备份目录，可在 trash_manifest.json 中恢复</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="view" id="v2">
+  <div class="note"><b>交付态看板：</b>把 P0 中非 UI 的工程需求原型化——CI 流水线、守门结果、版本一致性、README 清理核对、Never 清单与验收阈值。</div>
+  <div class="cards">
+    <div class="panel full">
+      <div class="ph">发布流水线 <span class="pill">tag push v2.0.0 触发 · 全绿</span></div>
+      <div class="flow">
+        <span class="step">guard · check_no_fetch</span><span class="arw">→</span>
+        <span class="step">lint · ruff + mypy</span><span class="arw">→</span>
+        <span class="step">test · pytest</span><span class="arw">→</span>
+        <span class="step">build_exe · PyInstaller</span><span class="arw">→</span>
+        <span class="step">build_installer · Inno Setup 6</span><span class="arw">→</span>
+        <span class="step">release · exe + installer</span>
+      </div>
+      <div class="sub" style="margin-top:10px">任一阶段失败即中止，不产出半成品 Release；PR 另由 ci.yml 触发 guard / lint / test。</div>
+    </div>
+
+    <div class="panel">
+      <div class="ph">守门脚本结果 <span class="pill">0 命中</span></div>
+      <table>
+        <tr><th>扫描项</th><th>结果</th></tr>
+        <tr><td class="mono">download_skill / DownloadDialog / btn_download</td><td class="yes">0</td></tr>
+        <tr><td class="mono">iter_content / ZipFile 外部解压</td><td class="yes">0</td></tr>
+        <tr><td class="mono">requests / urllib.request / httpx</td><td class="yes">0</td></tr>
+        <tr><td>例外注释（上限 3，core/ui 禁止）</td><td class="yes">0</td></tr>
+        <tr><td>注入违例样例能否使 CI fail</td><td class="yes">能</td></tr>
+        <tr><td>孤儿 i18n 键 / 未调用定义</td><td class="yes">0</td></tr>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="ph">版本号单一来源 <span class="pill">四处一致</span></div>
+      <div class="kv">
+        <div class="k">_version.py</div><div class="v mono">__version__ = "2.0.0"</div>
+        <div class="k">app.py</div><div class="v mono">from _version import __version__</div>
+        <div class="k">installer.iss</div><div class="v mono">MyAppVersion 2.0.0（引用）</div>
+        <div class="k">README / tag</div><div class="v mono">v2.0.0</div>
+        <div class="k">ui/sidebar.py</div><div class="v mono">from _version import __version__（ui→app 已消除）</div>
+        <div class="k">USER_AGENT</div><div class="v">随文件删除消解，不复活死代码</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph">README 清理核对 <span class="pill b">逐项</span></div>
+      <table>
+        <tr><th>位置</th><th>处理</th></tr>
+        <tr><td>4.1 / 4.2 安装包获取</td><td class="yes">已改写</td></tr>
+        <tr><td>6.8 下载技能 / 6.9 技能市场</td><td class="yes">已删除</td></tr>
+        <tr><td>8 安全机制下载相关条目</td><td class="yes">已删除 / 转历史说明</td></tr>
+        <tr><td>11 下载与市场 FAQ</td><td class="yes">已删除 / 改写</td></tr>
+        <tr><td>9 项目结构</td><td class="yes">已更新</td></tr>
+        <tr><td>13 更新日志</td><td class="yes">迁入 CHANGELOG，史实保留</td></tr>
+        <tr><td>docs/SECURITY.md 引用</td><td class="yes">已新增</td></tr>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="ph">Never 清单 <span class="pill">6 条锁定</span></div>
+      <ul class="tight">
+        <li>永不恢复任何远程技能获取（GitHub / zip / tag / 镜像 / 市场 / registry 拉取）</li>
+        <li>技能获取/安装入口的 UI 按钮、命令、CLI 参数或配置项一律不得存在</li>
+        <li>不修改技能目录内原始文件（治理端只读）</li>
+        <li>不把 inferred / unknown 包装成 verified</li>
+        <li>不重建包管理器或技能市场</li>
+        <li>不因删除下载功能而降低 ROADMAP 0.2 任一条目</li>
+      </ul>
+    </div>
+
+    <div class="panel full">
+      <div class="ph">成功标准阈值 <span class="pill">可机械核对</span></div>
+      <table>
+        <tr><th>指标</th><th>阈值</th><th>指标</th><th>阈值</th></tr>
+        <tr><td>下载攻面符号命中</td><td class="yes">0</td><td>文档—实现不符项</td><td class="yes">0</td></tr>
+        <tr><td>依赖树网络客户端库</td><td class="yes">0</td><td>版本号不一致处</td><td class="yes">0</td></tr>
+        <tr><td>死代码文件 / 孤儿 i18n 键</td><td class="yes">0</td><td>core 层绕过删除内置技能</td><td class="yes">必须失败</td></tr>
+        <tr><td>删除后可恢复率</td><td class="yes">100%</td><td>CI 守门对注入样例</td><td class="yes">必须 fail</td></tr>
+        <tr><td>Release 产物</td><td class="yes">exe + installer 可下载</td><td>GitHub API license</td><td class="yes">非 null</td></tr>
+      </table>
+    </div>
+
+    <div class="panel full">
+      <div class="ph">i18n 键处置精度 <span class="pill b">源码核对</span></div>
+      <div class="chips">
+        <span class="chip del">市场键 6 × 双语 = 12 处删除</span>
+        <span class="chip del">下载键 12 × 双语 = 24 处删除</span>
+        <span class="chip del">幽灵键 5 随对话框消解</span>
+        <span class="chip keep">btn_refresh 保留（P1-9）</span>
+        <span class="chip keep">btn_marketplace 删除</span>
+        <span class="chip keep">validate_url / ALLOWED_SCHEMES / MAX_DOWNLOAD_SIZE 删除</span>
+        <span class="chip keep">sanitize_path / is_safe_filename 保留并接线</span>
+      </div>
+    </div>
+  </div>
+  <div class="foot">原型与 PRD 口径一致：无下载/市场/刷新入口、只读态隐藏删除与同步、删除弹窗为可恢复文案、P1 能力仅以虚线预留位出现。</div>
+</div>
+</div>
+
+<script>
+var SKILLS=[
+ {name:"deep-research",src:"builtin",cat:"cross_platform",desc:"深度研究：并行子代理多源调研，输出带引用的研究报告",ver:"1.3.0",size:"48.2 KB",files:"SKILL.md\nreferences/\nscripts/"},
+ {name:"pptx",src:"builtin",cat:"cross_platform",desc:"PPT 工具：创建、编辑、读取 PowerPoint 演示文稿",ver:"1.2.1",size:"212.6 KB",files:"SKILL.md\nscripts/\nassets/"},
+ {name:"docx",src:"builtin",cat:"cross_platform",desc:"Word 文档：创建、编辑、读取 .docx 文件",ver:"1.1.0",size:"186.4 KB",files:"SKILL.md\nscripts/\nooxml/"},
+ {name:"compose-orchestrator",src:"compose",cat:"native",desc:"Compose 模式组合编排技能，串联多技能工作流",ver:"0.9.2",size:"31.8 KB",files:"SKILL.md\nreferences/"},
+ {name:"lark-base",src:"claude",cat:"installed",desc:"飞书多维表格：建表、字段、记录操作",ver:"1.0.0",size:"22.4 KB",files:"SKILL.md\nreferences/"},
+ {name:"frontend-design",src:"claude",cat:"installed",desc:"前端设计：UI/UX 视觉设计指导，避免千篇一律的 AI 审美",ver:"1.0.0",size:"14.1 KB",files:"SKILL.md"},
+ {name:"playwright-cli",src:"agent",cat:"installed",desc:"Playwright：浏览器自动化测试与页面操作",ver:"0.8.3",size:"56.7 KB",files:"SKILL.md\nscripts/"},
+ {name:"lark-calendar",src:"agent",cat:"installed",desc:"飞书日历：管理日程和会议室",ver:"1.0.0",size:"18.9 KB",files:"SKILL.md"},
+ {name:"my-weekly-report",src:"user",cat:"installed",desc:"按公司规范生成项目周报，含进度汇总与问题跟踪",ver:"0.1.0",size:"8.3 KB",files:"SKILL.md\nassets/"},
+ {name:"python-encoding-fix",src:"user",cat:"installed",desc:"Windows UTF-8 编码兼容修复",ver:"0.2.0",size:"6.1 KB",files:"SKILL.md"}
+];
+var SRC={builtin:["#f59e0b","内置"],compose:["#8b5cf6","组合"],claude:["#06b6d4","Claude"],agent:["#10b981","Agent"],user:["#3b82f6","用户"]};
+var CAT={cross_platform:["#10b981","跨平台"],native:["#f59e0b","平台专属"],installed:["#3b82f6","用户安装"]};
+var FILTERS=[["all","全部"],["cross_platform","跨平台"],["native","平台专属"],["installed","用户安装"]];
+var cur="all", sel=null, timer=null;
+
+function rgb(hex,a){var n=parseInt(hex.slice(1),16);return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")"}
+function badge(txt,color){return '<span class="bdg" style="color:'+color+';background:'+rgb(color,.18)+'">'+txt+'</span>'}
+
+function renderFilters(){
+ document.getElementById("filters").innerHTML=FILTERS.map(function(f){
+  var n=f[0]==="all"?SKILLS.length:SKILLS.filter(function(s){return s.cat===f[0]}).length;
+  return '<button class="fbtn '+(cur===f[0]?"on":"")+'" data-f="'+f[0]+'">'+f[1]+' ('+n+')</button>';
+ }).join("");
+ Array.prototype.forEach.call(document.querySelectorAll(".fbtn"),function(b){
+  b.onclick=function(){cur=b.dataset.f;renderFilters();renderGrid()};
+ });
+}
+function renderLegend(){
+ var seen={};SKILLS.forEach(function(s){seen[s.src]=(seen[s.src]||0)+1});
+ document.getElementById("legend").innerHTML=Object.keys(seen).map(function(k){
+  return '<div class="legend"><span class="dot" style="background:'+SRC[k][0]+'"></span>'+SRC[k][1]+' ('+seen[k]+')</div>';
+ }).join("");
+}
+function visible(){
+ var q=document.getElementById("search").value.trim().toLowerCase();
+ return SKILLS.filter(function(s){
+  if(cur!=="all"&&s.cat!==cur)return false;
+  if(q&&(s.name+" "+s.desc).toLowerCase().indexOf(q)<0)return false;
+  return true;
+ });
+}
+function renderGrid(){
+ var list=visible();
+ document.getElementById("grid").innerHTML=list.map(function(s,i){
+  return '<div class="card '+(sel===s.name?"sel":"")+'" data-i="'+i+'">'+
+   '<div class="crow">'+badge(SRC[s.src][1],SRC[s.src][0])+badge(CAT[s.cat][1],CAT[s.cat][0])+'</div>'+
+   '<div class="cname">'+s.name+'</div><div class="cdesc">'+s.desc+'</div></div>';
+ }).join("");
+ document.getElementById("count").textContent=list.length+" / "+SKILLS.length;
+ Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){
+  c.onclick=function(){sel=list[+c.dataset.i].name;renderGrid();showDetail(list[+c.dataset.i])};
+ });
+}
+function readonly(s){return s.src==="builtin"||s.src==="compose"}
+function showDetail(s){
+ document.getElementById("dName").textContent=s.name;
+ var el=document.getElementById("dSource");el.textContent=SRC[s.src][1].toUpperCase();el.style.color=SRC[s.src][0];
+ document.getElementById("dPath").textContent="C:\\Users\\dev\\."+(s.src==="builtin"||s.src==="compose"?"local\\share\\mimocode\\":s.src+"\\")+"skills\\"+s.name+"\\";
+ document.getElementById("dVer").textContent=s.ver;
+ document.getElementById("dSize").textContent=s.size;
+ document.getElementById("dDesc").textContent=s.desc;
+ document.getElementById("dFiles").textContent=s.files;
+ var b='<button class="btn blue" id="bOpen">打开目录</button>';
+ if(readonly(s)) b+='<div class="readonly">内置技能，不可删除（core 层强制）</div>';
+ else b+='<button class="btn purple" id="bSync">同步</button><button class="btn red" id="bDel">删除</button>';
+ document.getElementById("dBtns").innerHTML=b;
+ document.getElementById("bOpen").onclick=function(){toast("打开技能目录（os.startfile 抽象）")};
+ if(!readonly(s)){
+  document.getElementById("bSync").onclick=function(){toast("同步前校验：is_safe_filename + sanitize_path 已接线")};
+  document.getElementById("bDel").onclick=function(){
+   document.getElementById("mPath").textContent=document.getElementById("dPath").textContent;
+   document.getElementById("modalBg").classList.add("on");
+  };
+ }
+}
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("on");setTimeout(function(){t.classList.remove("on")},2600)}
+function fit(){
+ var st=document.getElementById("stage"), w=document.getElementById("win-wrap");
+ var s=Math.min(1,(st.clientWidth-28)/1100);
+ w.style.transform="scale("+s+")";
+ st.style.height=(700*s+28)+"px";
+}
+document.getElementById("search").oninput=function(){clearTimeout(timer);timer=setTimeout(renderGrid,300)};
+document.getElementById("mCancel").onclick=function(){document.getElementById("modalBg").classList.remove("on")};
+document.getElementById("mOk").onclick=function(){
+ document.getElementById("modalBg").classList.remove("on");
+ toast("已移至备份目录，可在 trash_manifest.json 中恢复");
+};
+Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
+ t.onclick=function(){
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(x){x.classList.remove("on")});
+  Array.prototype.forEach.call(document.querySelectorAll(".view"),function(x){x.classList.remove("on")});
+  t.classList.add("on");document.getElementById(t.dataset.v).classList.add("on");
+  if(t.dataset.v==="v1")fit();
+ };
+});
+document.getElementById("sideStat").textContent="技能总数 "+SKILLS.length;
+renderFilters();renderLegend();renderGrid();showDetail(SKILLS[0]);sel=SKILLS[0].name;renderGrid();fit();
+window.onresize=fit;
+</script>
+</body>
+</html>

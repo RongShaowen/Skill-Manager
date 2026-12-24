@@ -6,6 +6,34 @@
 
 ---
 
+## 下一代改版设计（文档与可交互原型）
+
+本仓库当前源码仍为 **v1.4.1**。`docs/redesign/` 收录的是下一代 Skill Manager 的产品设计、评审记录与可交互原型，**尚未代表当前代码已经实现**。
+
+### 已锁定的产品约束
+
+1. **C1：移除直接从 GitHub 下载 Skill 的能力，永不恢复。** 当前版本仍保留历史下载代码，彻底移除与 CI 守门属于后续 P0 实施项。
+2. **C2：每个 Skill 必须有明确的归属结论——注册在哪个 harness、能被谁调用。** 归属按路径来源判定为「共用 / harness 自带 / 我安装的」，并展示完整 harness 明细；无法判定时显式标为「未识别」并允许手动指定，不得静默猜测或留空。
+3. **C3：建立声明式能力分类。** 自动分类只作为用户可见的分类结果；置信度、命中依据等内部信息不进入详情主区。
+
+### 设计产物导航
+
+| 产物 | 用途 |
+|------|------|
+| [ROADMAP.md](docs/redesign/ROADMAP.md) | 硬约束、P0–P3 路线图、验收口径与 Never 清单 |
+| [PRD-P0.md](docs/redesign/PRD-P0.md) | P0 产品需求与交互规范 |
+| [UI-REVIEW.md](docs/redesign/UI-REVIEW.md) | 首轮 UI 评审与大众审美改版方向 |
+| [prototype-p0.html](docs/redesign/prototype-p0.html) | P0 交付态看板原型（内含 v1.4.1 深色界面历史留档） |
+| [prototype-p0-v2.html](docs/redesign/prototype-p0-v2.html) | **P0 界面外壳原型**：暖纸底、单一主色的大众审美改版 |
+| [UI-REVIEW-v3.md](docs/redesign/UI-REVIEW-v3.md) | 侧栏开合、归属模型与自动分类评审 |
+| [prototype-p1-v3.html](docs/redesign/prototype-p1-v3.html) | P1 目标原型（历史版本，已被 v4 取代）：归属明细与自动分类 |
+| [UI-REVIEW-v4.md](docs/redesign/UI-REVIEW-v4.md) | 详情页信息架构、同步语义与调用方式评审 |
+| [prototype-p1-v4.html](docs/redesign/prototype-p1-v4.html) | **P1 目标原型（当前最新）**：详情页调用方式一键复制、技术信息折叠、同步说明弹窗。注意这是 P1 设计输入，P0 先做减法与交付基线，见 PRD-P0 §0.2/§5 |
+
+> 原型使用示例数据，用于验证界面与交互，不代表真实扫描结果。直接下载 HTML 文件即可在浏览器中打开。
+
+---
+
 ## 目录
 
 1. [简介](#1-简介)
@@ -56,10 +84,10 @@ MiMoCode Skills 是 MiMoCode 智能体的功能扩展模块，每个 Skill 都�
 | **来源筛选** | 左侧栏按来源快速筛选，图例仅显示实际存在的来源 |
 | **统计概览** | 实时显示各来源的技能数量统计 |
 | **删除技能** | 一键删除用户自定义技能（内置技能设为只读保护） |
-| **URL 下载** | 通过 GitHub 仓库 URL 或 .zip 下载链接安装新技能 |
+| **URL 下载** | 通过 GitHub 仓库 URL 或 .zip 下载链接安装新技能（v1.4.1 历史功能，v2.0 起按 C1 永久移除，见上） |
 | **安全防护** | HTTPS 强制、Zip Slip 防护、Zip Bomb 检测、下载大小限制 |
 | **多语言** | 自动检测系统语言，支持中文/英文界面 |
-| **科技风 UI** | 深色主题，蓝/金/绿配色，现代科技风格 |
+| **科技风 UI** | 深色主题，蓝/金/绿配色（v1.4.1 现行界面；下一代改版为暖纸底、单一主色，见上） |
 
 ---
 
@@ -267,6 +295,8 @@ python main.py
 
 ### 6.8 下载技能（URL 方式）
 
+> **历史功能**：以下为 v1.4.1 的现有行为。下一代改版已锁定移除直接从 GitHub 下载 Skill 的能力且永不恢复（硬约束 C1），v2.0 起本节删除。
+
 1. 点击顶部的绿色 **「下载技能」** 按钮
 2. 在弹出的对话框中输入下载地址：
    - **GitHub 仓库 URL**：如 `https://github.com/user/repo`
@@ -286,6 +316,8 @@ python main.py
 - 自动校验 SKILL.md 存在性
 
 ### 6.9 技能市场
+
+> **已移除功能**：技能市场已在 v1.4.1 移除（见更新日志），以下内容为历史留档，与当前版本界面不符，v2.0 的 README 重写（P0-6）将整节删除。
 
 1. 点击顶部的金色 **「技能市场」** 按钮
 2. 切换到市场浏览界面
@@ -436,6 +468,9 @@ skill_manager/
 ├── assets/
 │   └── icons/                 # 图标资源
 │
+├── docs/
+│   └── redesign/              # 下一代改版：路线图、PRD、UI 评审与原型
+│
 ├── dist/                      # 构建输出（.exe）
 │   └── SkillManager.exe
 │
@@ -502,7 +537,7 @@ pyinstaller --onefile --windowed --name "SkillManager" ^
 2. 网络连接问题导致下载失败
 3. 技能名称与已有技能冲突
 
-尝试点击「技能市场」刷新，或检查 `~/.mimocode/skills/` 目录。
+检查 `~/.mimocode/skills/` 目录下是否已有该技能（技能市场已在 v1.4.1 移除）。
 
 ### Q: 内置技能为什么不能删除？
 
@@ -518,7 +553,7 @@ pyinstaller --onefile --windowed --name "SkillManager" ^
 
 **A**: 目前仅支持 Windows。由于使用了 `os.startfile()` 和 Windows 特定的路径检测，需要适配后才能支持其他平台。
 
-### Q: 如何自定义技能市场？
+### Q: 如何自定义技能市场？（历史功能，v1.4.1 已移除）
 
 **A**: 修改 `core/marketplace.py` 中的 `MARKETPLACE_URL` 变量，指向你自己的 JSON 配置文件地址。
 
@@ -716,6 +751,21 @@ JSON 格式：
 - 技能去重（`paths.py._deduplicate_by_version()`）
 - 三层扫描策略（`paths.py` 预设 + 递归 + 自定义路径）
 - 搜索防抖 300ms（`app.py._on_search()`）
+
+### Unreleased（改版设计，尚未发布）
+
+**新增设计产物**：
+- 下一代硬约束与 P0–P3 路线图
+- P0 PRD 与四轮可交互 UI 原型
+- 归属模型：共用 / harness 自带 / 我安装的
+- 11 个能力域自动分类方案
+- 详情页调用方式与一键复制规范
+- 侧栏开合、焦点管理、空状态等交互对称性审计
+
+**产品方向**：
+- 锁定移除 GitHub 下载能力，永不恢复
+- 所有 Skill 必须标明注册位置与可调用 harness
+- 详情主区只展示用户决策所需信息，技术信息默认折叠
 
 ---
 
