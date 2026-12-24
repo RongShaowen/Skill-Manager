@@ -6,6 +6,34 @@
 
 ---
 
+## 下一代改版设计（文档与可交互原型）
+
+本仓库当前源码仍为 **v1.4.1**。`docs/redesign/` 收录的是下一代 Skill Manager 的产品设计、评审记录与可交互原型，**尚未代表当前代码已经实现**。
+
+### 已锁定的产品约束
+
+1. **C1：移除直接从 GitHub 下载 Skill 的能力，永不恢复。** 当前版本仍保留历史下载代码，彻底移除与 CI 守门属于后续 P0 实施项。
+2. **C2：100% 标明 Skill 注册在哪个 harness、能被谁调用。** 归属按路径来源判定为「共用 / harness 自带 / 我安装的」，并展示完整 harness 明细。
+3. **C3：建立声明式能力分类。** 自动分类只作为用户可见的分类结果；置信度、命中依据等内部信息不进入详情主区。
+
+### 设计产物导航
+
+| 产物 | 用途 |
+|------|------|
+| [ROADMAP.md](docs/redesign/ROADMAP.md) | 硬约束、P0–P3 路线图、验收口径与 Never 清单 |
+| [PRD-P0.md](docs/redesign/PRD-P0.md) | P0 产品需求与交互规范 |
+| [UI-REVIEW.md](docs/redesign/UI-REVIEW.md) | 首轮 UI 评审与大众审美改版方向 |
+| [prototype-p0.html](docs/redesign/prototype-p0.html) | P0 初版深色科技风原型 |
+| [prototype-p0-v2.html](docs/redesign/prototype-p0-v2.html) | 暖纸底、单一主色的大众审美改版原型 |
+| [UI-REVIEW-v3.md](docs/redesign/UI-REVIEW-v3.md) | 侧栏开合、归属模型与自动分类评审 |
+| [prototype-p0-v3.html](docs/redesign/prototype-p0-v3.html) | 归属明细与自动分类原型 |
+| [UI-REVIEW-v4.md](docs/redesign/UI-REVIEW-v4.md) | 详情页信息架构、同步语义与调用方式评审 |
+| [prototype-p0-v4.html](docs/redesign/prototype-p0-v4.html) | **当前最新推荐原型**：详情页调用方式一键复制、技术信息折叠、同步说明弹窗 |
+
+> 原型使用示例数据，用于验证界面与交互，不代表真实扫描结果。直接下载 HTML 文件即可在浏览器中打开。
+
+---
+
 ## 目录
 
 1. [简介](#1-简介)
@@ -436,6 +464,9 @@ skill_manager/
 ├── assets/
 │   └── icons/                 # 图标资源
 │
+├── docs/
+│   └── redesign/              # 下一代改版：路线图、PRD、UI 评审与原型
+│
 ├── dist/                      # 构建输出（.exe）
 │   └── SkillManager.exe
 │
@@ -551,6 +582,21 @@ JSON 格式：
 ---
 
 ## 13. 更新日志
+
+### Unreleased（改版设计）
+
+**新增设计产物**：
+- 下一代硬约束与 P0–P3 路线图
+- P0 PRD 与四轮可交互 UI 原型
+- 归属模型：共用 / harness 自带 / 我安装的
+- 11 个能力域自动分类方案
+- 详情页调用方式与一键复制规范
+- 侧栏开合、焦点管理、空状态等交互对称性审计
+
+**产品方向**：
+- 锁定移除 GitHub 下载能力，永不恢复
+- 所有 Skill 必须标明注册位置与可调用 harness
+- 详情主区只展示用户决策所需信息，技术信息默认折叠
 
 ### v1.0.0 (2026-07-09)
 

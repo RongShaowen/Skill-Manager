@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skill Manager P0 · 界面改版提案 v2</title>
+<style>
+/* ============ 设计令牌（改版后，直接对应 ui/theme.py 替换值） ============ */
+:root{
+  /* 纸面与表面 */
+  --paper:#F5F2EB; --panel:#FBF9F5; --card:#FFFFFF;
+  /* 线 */
+  --line:#E6E0D4; --line-2:#D8D0C0; --field:#948A75;
+  /* 墨色 */
+  --ink:#1E1B16; --ink-2:#5C5549; --ink-3:#6F6657;
+  /* 主色 / 语义 */
+  --primary:#2B59C3; --primary-h:#2349A6; --primary-soft:#EBF0FC; --primary-ring:rgba(43,88,195,.22);
+  --danger:#B3402F; --danger-h:#9A3225; --danger-soft:#FBEDEA;
+  --success:#1F7A52; --success-soft:#E6F4EC;
+  /* 来源色（保留色相，降低饱和） */
+  --s-builtin:#8A5A00; --s-builtin-bg:#FBF1DC;
+  --s-compose:#6D3FA8; --s-compose-bg:#F3ECFA;
+  --s-claude:#0B6B6E;  --s-claude-bg:#E2F3F2;
+  --s-agent:#2E6B3E;   --s-agent-bg:#E7F3E9;
+  --s-user:#2B59C3;    --s-user-bg:#EBF0FC;
+  /* 形状 / 阴影 / 动效 */
+  --r-card:14px; --r-md:12px; --r-sm:8px; --r-modal:18px; --r-pill:999px;
+  --shadow-card:0 1px 2px rgba(30,27,22,.04), 0 4px 14px rgba(30,27,22,.045);
+  --shadow-card-h:0 2px 4px rgba(30,27,22,.05), 0 10px 24px rgba(30,27,22,.08);
+  --shadow-window:0 28px 72px rgba(42,34,20,.24), 0 2px 6px rgba(42,34,20,.08);
+  --ease:cubic-bezier(.2,.7,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#EFEBE2; color:#23201B; font-size:14px; line-height:1.6;
+  font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+svg{display:block}
+button{font-family:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 24px 72px}
+
+/* ============ 文档外壳（不属于产品界面） ============ */
+.doc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.kicker{font-size:12px;font-weight:700;color:var(--primary);letter-spacing:.08em;margin-bottom:8px}
+.doc-head h1{font-size:26px;font-weight:700;letter-spacing:-.2px;line-height:1.25;color:#1E1B16}
+.doc-head h1 em{font-style:normal;font-weight:500;color:#6F6657}
+.doc-head .sub{margin-top:8px;color:#5C5549;font-size:14px;max-width:660px}
+.doc-head .mono{white-space:nowrap}
+.doc-meta{display:flex;gap:8px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;background:#FBF9F4;border:1px solid #DDD6C7;color:#5C5549;white-space:nowrap}
+.tag.accent{background:var(--primary-soft);border-color:#C9D6F5;color:#2349A6}
+
+.tabs{display:inline-flex;gap:2px;background:#E5E0D4;padding:4px;border-radius:12px;margin-bottom:18px}
+.tab{border:0;background:transparent;height:36px;padding:0 18px;border-radius:9px;cursor:pointer;font-size:13.5px;color:#5C5549;transition:background .15s,color .15s}
+.tab:hover{color:#1E1B16}
+.tab.on{background:#FFFDF9;color:#1E1B16;font-weight:600;box-shadow:0 1px 2px rgba(30,27,22,.10)}
+.tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.view{display:none}
+.view.on{display:block}
+.lead{background:#FBF9F4;border:1px solid #E1DACB;border-radius:12px;padding:11px 14px;font-size:13px;color:#5C5549;margin-bottom:14px}
+.lead b{color:#1E1B16;font-weight:600}
+
+.stage{
+  background-color:#E3DDD0;
+  background-image:radial-gradient(rgba(90,76,48,.13) 1px, transparent 1px);
+  background-size:22px 22px;
+  border:1px solid #D3CCBC; border-radius:22px; padding:20px; overflow:hidden;
+}
+#win-wrap{width:1100px}
+
+.annot{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.annot-label{font-size:12px;font-weight:700;color:#6F6657;margin-right:2px}
+.annot-chip{font-size:12px;line-height:1.4;padding:5px 11px;border-radius:999px;background:#FBF9F4;border:1px solid #DDD6C7;color:#5C5549}
+.annot-chip.dash{border-style:dashed;color:#6F6657;background:transparent}
+
+/* ============ 产品窗口（改版后） ============ */
+.window{
+  width:1100px; height:700px; background:var(--paper); border-radius:18px; overflow:hidden;
+  display:flex; flex-direction:column; position:relative;
+  box-shadow:var(--shadow-window);
+  border:1px solid rgba(120,104,74,.18);
+  font-size:14px; line-height:1.5; color:var(--ink);
+}
+.app button{font-family:inherit}
+.app :focus-visible{outline:none}
+.app .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.app .btn-quiet-danger:focus-visible{outline-color:var(--danger)}
+
+/* 标题栏 */
+.app .titlebar{height:46px;flex:0 0 auto;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 6px 0 18px;gap:10px;user-select:none}
+.app .brand-mark{width:26px;height:26px;border-radius:8px;background:linear-gradient(150deg,#3D6BDB 0%,#2448A8 100%);display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(30,40,90,.25);flex:0 0 auto}
+.app .brand-name{font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:0}
+.app .brand-ver{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;margin-left:2px}
+.app .tb-space{flex:1}
+.app .tb-ctl{width:40px;height:30px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:var(--ink-2);cursor:default}
+.app .tb-ctl:hover{background:#EFEBE1;color:var(--ink)}
+.app .tb-ctl.close:hover{background:#F6E1DB;color:var(--danger)}
+
+/* 主体三栏 */
+.app .body{display:flex;flex:1;min-height:0}
+
+/* 侧栏 */
+.app .sidebar{width:224px;flex:0 0 224px;background:var(--panel);border-right:1px solid var(--line);padding:22px 14px 18px 16px;display:flex;flex-direction:column;min-height:0}
+.app .side-head{padding:0 8px}
+.app .side-cap{font-size:12px;font-weight:600;color:var(--ink-3);letter-spacing:.02em}
+.app .side-total{display:flex;align-items:baseline;gap:6px;margin-top:4px}
+.app .side-num{font-size:36px;line-height:1.15;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.app .side-unit{font-size:13px;color:var(--ink-2)}
+.app .side-sec{font-size:12px;font-weight:600;color:var(--ink-3);margin:24px 8px 8px;letter-spacing:.02em}
+.app .filters{display:flex;flex-direction:column;gap:2px}
+.app .fbtn{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:38px;padding:0 8px 0 12px;border:0;border-radius:10px;background:transparent;color:var(--ink-2);font-size:13.5px;cursor:pointer;transition:background .14s,color .14s;text-align:left}
+.app .fbtn:hover{background:#F2EEE4;color:var(--ink)}
+.app .fbtn.on{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.app .fbtn.on::before{content:"";position:absolute;left:0;top:11px;width:3px;height:16px;border-radius:2px;background:var(--primary)}
+.app .fbtn:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.app .fcount{font-size:12px;line-height:20px;min-width:26px;text-align:center;padding:0 7px;border-radius:999px;background:#ECE8DD;color:var(--ink-2);font-variant-numeric:tabular-nums;font-weight:500}
+.app .fbtn.on .fcount{background:#FFFFFF;color:var(--primary);font-weight:600}
+.app .side-legend{margin-top:auto;padding:14px 8px 0;border-top:1px solid var(--line)}
+.app .legend-t{font-size:12px;font-weight:600;color:var(--ink-3);margin-bottom:6px}
+.app .legend{display:flex;align-items:center;gap:8px;padding:3.5px 0;font-size:12.5px;color:var(--ink-2)}
+.app .ldot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.app .lcount{margin-left:auto;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* 中部 */
+.app .center{flex:1;min-width:0;background:var(--paper);display:flex;flex-direction:column}
+.app .toolbar{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:18px 20px 14px}
+.app .searchbox{position:relative;flex:1 1 auto;max-width:380px}
+.app .searchbox .si{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
+.app .search{width:100%;height:42px;border:1px solid var(--field);border-radius:12px;background:#FFFFFF;padding:0 14px 0 38px;font-family:inherit;font-size:13.5px;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
+.app .search::placeholder{color:var(--ink-3);opacity:1}
+.app .search:hover{border-color:#7E745F}
+.app .search:focus{border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-ring);background:#FFFFFF}
+.app .count{margin-left:auto;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.app .grid{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;scrollbar-width:thin;scrollbar-color:#D5CCBB transparent}
+.app .grid::-webkit-scrollbar{width:11px}
+.app .grid::-webkit-scrollbar-thumb{background:#D5CCBB;border-radius:999px;border:3px solid var(--paper)}
+.app .grid::-webkit-scrollbar-thumb:hover{background:#BCB19C}
+.app .grid::-webkit-scrollbar-track{background:transparent}
+
+.app .card{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:15px 16px 14px;cursor:pointer;box-shadow:var(--shadow-card);transition:transform .16s var(--ease),box-shadow .16s var(--ease),border-color .16s var(--ease);color:inherit}
+.app .card:hover{transform:translateY(-2px);box-shadow:var(--shadow-card-h);border-color:#D5CCBA}
+.app .card:focus-visible{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring),var(--shadow-card-h)}
+.app .card.sel{border-color:var(--primary);box-shadow:0 0 0 3px rgba(43,88,195,.16),var(--shadow-card)}
+.app .card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto}
+.app .chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 9px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+.app .chip .cdot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.app .chip-cat{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:#F5F2EA;color:var(--ink-2);font-size:12px;font-weight:500;line-height:1;white-space:nowrap}
+.app .cname{font-size:16px;font-weight:600;line-height:1.35;color:var(--ink);margin-top:12px;word-break:break-word;letter-spacing:-.1px;flex:0 0 auto}
+.app .cdesc{flex:0 0 auto;font-size:14px;line-height:1.6;color:var(--ink-2);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.app .cmeta{margin-top:auto;flex:0 0 auto;padding-top:12px;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.app .cmeta .sep{opacity:.7}
+
+.app .empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:66px 24px 40px}
+.app .empty-ico{width:60px;height:60px;border-radius:50%;background:#ECE7DB;color:var(--ink-3);display:grid;place-items:center}
+.app .empty h3{font-size:16px;font-weight:600;color:var(--ink);margin-top:16px}
+.app .empty p{font-size:13.5px;color:var(--ink-2);margin-top:4px}
+.app .empty .btn{margin-top:18px;padding:0 18px;flex:none}
+
+/* 详情面板 */
+.app .detail{width:348px;flex:0 0 348px;padding:12px 16px 16px 0;display:flex;min-height:0}
+.app .detail-card{flex:1;min-width:0;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-card);padding:20px 18px 18px 20px;display:flex;flex-direction:column}
+.app .dscroll{flex:1;min-height:0;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:#D5CCBB transparent}
+.app .dscroll::-webkit-scrollbar{width:9px}
+.app .dscroll::-webkit-scrollbar-thumb{background:#D5CCBB;border-radius:999px;border:2px solid #FFFFFF}
+.app .dtop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.app .dtitle{font-size:20px;font-weight:600;line-height:1.3;color:var(--ink);margin-top:12px;word-break:break-word;letter-spacing:-.2px}
+.app .ddesc{font-size:14px;line-height:1.65;color:var(--ink-2);margin-top:6px}
+.app .dhr{height:1px;background:var(--line);border:0;margin:16px 0 2px}
+.app .kv{display:flex;align-items:baseline;gap:10px;padding:8px 0}
+.app .kv-k{flex:0 0 44px;font-size:13px;color:var(--ink-3)}
+.app .kv-v{font-size:13.5px;color:var(--ink);min-width:0;font-variant-numeric:tabular-nums}
+.app .kv-path{padding-top:2px}
+.app .pathbox{margin-top:7px;background:#F6F3EC;border-radius:10px;padding:9px 11px;font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:12px;line-height:1.6;color:var(--ink-2);word-break:normal;overflow-wrap:anywhere}
+.app .sec-k{display:block;font-size:13px;color:var(--ink-3);padding:8px 0 8px}
+.app .files{display:flex;flex-wrap:wrap;gap:6px}
+.app .file{display:inline-flex;align-items:center;gap:6px;background:#F6F3EC;border-radius:8px;padding:5px 9px;font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:12px;line-height:1.3;color:var(--ink-2)}
+.app .file svg{color:var(--ink-3)}
+
+.app .dactions{flex:0 0 auto;padding-top:16px;display:flex;flex-direction:column;gap:8px}
+.app .drow{display:flex;gap:8px;align-items:center}
+.app .btn{height:42px;border-radius:12px;border:0;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,border-color .15s,box-shadow .15s,transform .06s;white-space:nowrap}
+.app .btn:active{transform:translateY(1px)}
+.app .btn-primary{width:100%;background:var(--primary);color:#FFFFFF;box-shadow:0 1px 2px rgba(30,50,120,.25)}
+.app .btn-primary:hover{background:var(--primary-h)}
+.app .btn-secondary{flex:1;background:#FFFFFF;color:var(--ink);border:1px solid #C9C0AF;font-weight:500}
+.app .btn-secondary:hover{background:#FAF8F2;border-color:var(--field)}
+.app .btn-quiet-danger{flex:1;background:transparent;color:var(--danger);font-size:13.5px;height:40px}
+.app .btn-quiet-danger:hover{background:var(--danger-soft)}
+.app .protected{display:flex;align-items:flex-start;gap:10px;background:#F4F1E9;border-radius:12px;padding:12px 13px;color:var(--ink-2);font-size:13px;line-height:1.55}
+.app .protected svg{flex:0 0 auto;color:var(--ink-3);margin-top:2px}
+.app .protected strong{display:block;color:var(--ink);font-weight:600;font-size:13.5px}
+.app .protected span{display:block;margin-top:1px}
+
+/* 弹窗 */
+.app .modal-bg{position:absolute;inset:0;background:rgba(30,27,22,.46);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:20;opacity:0;pointer-events:none;transition:opacity .18s ease}
+.app .modal-bg.on{opacity:1;pointer-events:auto}
+.app .modal{width:440px;background:#FFFFFF;border-radius:var(--r-modal);padding:24px;box-shadow:0 30px 80px rgba(30,24,12,.30);transform:translateY(8px) scale(.985);transition:transform .18s var(--ease)}
+.app .modal-bg.on .modal{transform:none}
+.app .modal-ico{width:46px;height:46px;border-radius:50%;background:var(--danger-soft);color:var(--danger);display:grid;place-items:center}
+.app .modal h3{font-size:18px;font-weight:600;color:var(--ink);margin-top:14px}
+.app .modal p{font-size:14px;line-height:1.6;color:var(--ink-2);margin-top:6px}
+.app .modal .pathbox{margin-top:12px}
+.app .recover{display:flex;align-items:flex-start;gap:8px;margin-top:12px;background:var(--success-soft);color:var(--success);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.55}
+.app .recover svg{flex:0 0 auto;margin-top:2px}
+.app .recover b{font-weight:600}
+.app .mbtns{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.app .mbtns .btn{height:40px;padding:0 20px;flex:none}
+.app .btn-danger{background:var(--danger);color:#FFFFFF}
+.app .btn-danger:hover{background:var(--danger-h)}
+
+/* Toast */
+.app .toast{position:absolute;left:50%;bottom:22px;transform:translate(-50%,10px);opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;gap:8px;background:#2A2620;color:#F7F4EE;padding:9px 16px 9px 12px;border-radius:999px;font-size:13.5px;box-shadow:0 10px 30px rgba(30,24,12,.28);transition:opacity .2s ease,transform .2s var(--ease);white-space:nowrap}
+.app .toast.on{opacity:1;transform:translate(-50%,0)}
+.app .toast svg{color:#86D9AE}
+
+/* ============ 规范页（文档外壳） ============ */
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.scard{background:#FFFDF9;border:1px solid #E2DCCC;border-radius:18px;padding:22px 24px;min-width:0}
+.scard.full{grid-column:1/-1}
+.scard h2{font-size:16px;font-weight:700;color:#1E1B16;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scard .sd{font-size:13px;color:#6F6657;margin:4px 0 16px;line-height:1.6}
+.badge-n{font-size:11.5px;font-weight:600;color:#2349A6;background:var(--primary-soft);border-radius:999px;padding:2px 9px}
+.cmp{width:100%;border-collapse:collapse;font-size:13.5px}
+.cmp th{text-align:left;font-size:12px;font-weight:600;color:#6F6657;padding:0 10px 8px;border-bottom:1px solid #DDD6C7}
+.cmp td{padding:10px;border-bottom:1px solid #EFEAE0;vertical-align:top;line-height:1.55}
+.cmp tr:last-child td{border-bottom:0}
+.cmp td:first-child{font-weight:600;color:#1E1B16;white-space:nowrap}
+.cmp td.old{color:#6F6657}
+.cmp td.new{color:#1E1B16}
+.cmp td.new b{color:#2349A6;font-weight:600}
+.sw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.sw{border:1px solid #E7E2D6;border-radius:12px;overflow:hidden;background:#FFFFFF;min-width:0}
+.sw-c{height:48px;border-bottom:1px solid #EFEAE0}
+.sw-b{padding:8px 10px 10px}
+.sw-n{font-size:12.5px;font-weight:600;color:#1E1B16;line-height:1.4}
+.sw-h{font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:11.5px;color:#6F6657;line-height:1.5}
+.sw-u{font-size:11.5px;color:#6F6657;line-height:1.45;margin-top:2px}
+.sw-cr{font-size:11.5px;font-weight:600;color:var(--success);margin-top:4px;line-height:1.4}
+.hues{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.hue{border:1px solid #E7E2D6;border-radius:12px;padding:12px;background:#FFFFFF;min-width:0}
+.hchip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px 0 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1}
+.hdot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.hue-n{font-size:12.5px;font-weight:600;color:#1E1B16;margin-top:10px}
+.hue-p{font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:11px;color:#6F6657;margin-top:2px;line-height:1.55}
+.hue-cr{font-size:11.5px;font-weight:600;color:var(--success);margin-top:4px}
+.type-row{display:flex;align-items:baseline;gap:16px;padding:11px 0;border-bottom:1px solid #EFEAE0}
+.type-row:last-child{border-bottom:0;padding-bottom:0}
+.type-meta{flex:0 0 100px;font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:11.5px;color:#6F6657;line-height:1.5}
+.type-demo{color:#1E1B16;min-width:0;word-break:break-word}
+.shape-row{display:flex;gap:10px;flex-wrap:wrap}
+.shape{background:#FFFFFF;border:1px solid #DDD6C7;padding:11px 14px;font-size:12.5px;color:#5C5549;min-width:104px;line-height:1.4}
+.shape b{display:block;color:#1E1B16;font-weight:600;font-size:12.5px}
+.shape span{font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:11px;color:#6F6657}
+.sh-box{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+.sh{flex:1;min-width:150px;background:#FFFFFF;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:12.5px;color:#5C5549}
+.sh b{display:block;color:#1E1B16;font-weight:600;font-size:12.5px}
+.sh span{font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:11px;color:#6F6657}
+.ticks{list-style:none}
+.ticks li{position:relative;padding:6px 0 6px 26px;font-size:13.5px;color:#3B362D;line-height:1.6;border-bottom:1px solid #F1ECE2}
+.ticks li:last-child{border-bottom:0}
+.ticks li::before{content:"";position:absolute;left:2px;top:11px;width:14px;height:14px;border-radius:50%;background:#E6F4EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.3l2.1 2.1L10 5.2' fill='none' stroke='%231F7A52' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px 14px no-repeat}
+.ticks li b{color:#1E1B16;font-weight:600}
+.delta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}
+.delta div{padding:8px 0;border-bottom:1px solid #F1ECE2;font-size:13.5px;color:#3B362D;line-height:1.6}
+.delta b{color:#1E1B16;font-weight:600;display:block}
+.delta code,.mono{font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:12.5px;color:#2349A6;background:#EBF0FC;border-radius:5px;padding:1px 5px}
+.note-sm{font-size:12.5px;color:#6F6657;margin-top:14px;line-height:1.6}
+
+@media (max-width:960px){
+  .spec{grid-template-columns:1fr}
+  .hues{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .delta{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .window *,.stage *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="doc-head">
+    <div>
+      <div class="kicker">界面评审 · 改版提案</div>
+      <h1>Skill Manager <em>P0 界面改版</em></h1>
+      <div class="sub">范围与功能一行未动，只换视觉语言：从「科幻控制台」回到「一张安静的工作台」。评审依据见 <span class="mono">UI-REVIEW.md</span>。</div>
+    </div>
+    <div class="doc-meta">
+      <span class="tag accent">改版提案 v2</span>
+      <span class="tag">不改功能 · 不改信息架构</span>
+      <span class="tag">WCAG AA 已核算</span>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-v="v1" role="tab" aria-selected="true">改版后界面</button>
+    <button class="tab" data-v="v2" role="tab" aria-selected="false">设计规范 · 前后对照</button>
+  </div>
+
+  <!-- ================= 视图 1：改版后应用界面 ================= -->
+  <div class="view on" id="v1">
+    <div class="lead"><b>范围未变：</b>界面内无下载、无市场、无刷新按钮；只读技能不出现同步与移除；移除为「移至回收站」可恢复流程；P1 能力只作为界面之外的虚线标注出现，不进入产品 UI。</div>
+
+    <div class="stage" id="stage">
+      <div id="win-wrap">
+        <div class="window app" id="window">
+          <!-- 标题栏：Windows 原生观感，去掉 ◆ 与全大写 -->
+          <div class="titlebar">
+            <div class="brand-mark" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 1.8 13.8 4.8 8 7.8 2.2 4.8 8 1.8Z" fill="#fff"/><path d="M2.2 8 8 11l5.8-3" stroke="#fff" stroke-opacity=".72" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.2 11.1 8 14.1l5.8-3" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <span class="brand-name">Skill Manager</span>
+            <span class="brand-ver">v2.0.0</span>
+            <div class="tb-space"></div>
+            <button class="tb-ctl" aria-label="最小化" tabindex="-1"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 6h8"/></svg></button>
+            <button class="tb-ctl" aria-label="最大化" tabindex="-1"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2"/></svg></button>
+            <button class="tb-ctl close" aria-label="关闭" tabindex="-1"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.6 2.6l6.8 6.8M9.4 2.6 2.6 9.4"/></svg></button>
+          </div>
+
+          <div class="body">
+            <!-- 侧栏 -->
+            <aside class="sidebar">
+              <div class="side-head">
+                <div class="side-cap">技能库</div>
+                <div class="side-total"><span class="side-num" id="sideNum">10</span><span class="side-unit">个技能</span></div>
+              </div>
+              <div class="side-sec">按类型查看</div>
+              <nav class="filters" id="filters" aria-label="类型筛选"></nav>
+              <div class="side-legend">
+                <div class="legend-t">来源</div>
+                <div id="legend"></div>
+              </div>
+            </aside>
+
+            <!-- 中部 -->
+            <section class="center">
+              <div class="toolbar">
+                <div class="searchbox">
+                  <span class="si" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M10.7 10.7 13.8 13.8"/></svg></span>
+                  <input class="search" id="search" type="search" placeholder="搜索技能名称或描述" aria-label="搜索技能">
+                </div>
+                <span class="count" id="count">显示 10 / 共 10 个</span>
+              </div>
+              <div class="grid" id="grid"></div>
+            </section>
+
+            <!-- 详情 -->
+            <aside class="detail" aria-label="技能详情">
+              <div class="detail-card">
+                <div class="dscroll">
+                  <div class="dtop" id="dTop"></div>
+                  <h2 class="dtitle" id="dName">-</h2>
+                  <p class="ddesc" id="dDesc"></p>
+                  <hr class="dhr">
+                  <div class="kv"><div class="kv-k">版本</div><div class="kv-v" id="dVer">-</div></div>
+                  <div class="kv"><div class="kv-k">大小</div><div class="kv-v" id="dSize">-</div></div>
+                  <div class="kv-path">
+                    <div class="kv-k">位置</div>
+                    <div class="pathbox" id="dPath">-</div>
+                  </div>
+                  <span class="sec-k">包含文件</span>
+                  <div class="files" id="dFiles"></div>
+                </div>
+                <div class="dactions" id="dBtns"></div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- 移至回收站确认 -->
+          <div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+            <div class="modal">
+              <div class="modal-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.2h11M5.8 4.2V3c0-.6.4-1 1-1h2.4c.6 0 1 .4 1 1v1.2M4 4.2l.6 8.3c0 .8.7 1.5 1.5 1.5h3.8c.8 0 1.5-.7 1.5-1.5l.6-8.3M6.7 7v4.2M9.3 7v4.2"/></svg></div>
+              <h3 id="mTitle">移至回收站？</h3>
+              <p>这个技能会从当前文件夹移到回收站备份，之后可以随时恢复。</p>
+              <div class="pathbox" id="mPath"></div>
+              <div class="recover"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.4l3.2 3.2L13 4.8"/></svg><span><b>可恢复：</b>备份保存在 <span style="font-family:Consolas,monospace;font-size:12px">~/.skill_manager/trash/</span>，并记入恢复清单。</span></div>
+              <div class="mbtns">
+                <button class="btn btn-secondary" id="mCancel">取消</button>
+                <button class="btn btn-danger" id="mOk">移至回收站</button>
+              </div>
+            </div>
+          </div>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="annot">
+      <span class="annot-label">原型标注 · 不属于产品界面</span>
+      <span class="annot-chip">C1 已锁定：无下载 / 市场 / 刷新入口</span>
+      <span class="annot-chip dash">P1 预留位 · 本版未启用：谁能调用（harness / callable_by）</span>
+      <span class="annot-chip dash">P1 预留位 · 本版未启用：能力分类（文档写作 / PPT 创作…）</span>
+      <span class="annot-chip dash">P1 预留位 · 本版未启用：手动刷新</span>
+    </div>
+  </div>
+
+  <!-- ================= 视图 2：设计规范与前后对照 ================= -->
+  <div class="view" id="v2">
+    <div class="spec">
+      <div class="scard full">
+        <h2>一句话说清改了什么</h2>
+        <div class="sd">旧版不是「配色不好看」，而是整套视觉语法都在说「这是给工程师用的」。改版只做三件事，不动任何功能。</div>
+        <div class="tips" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+          <div style="background:#F6F3EC;border-radius:14px;padding:14px 16px"><b style="display:block;font-size:14px;color:#1E1B16">① 去技术感</b><span style="font-size:13px;color:#5C5549;line-height:1.6;display:block;margin-top:4px">暖白纸面取代深蓝黑底；全界面只留一个主色；等宽字体只用于路径和文件名。</span></div>
+          <div style="background:#F6F3EC;border-radius:14px;padding:14px 16px"><b style="display:block;font-size:14px;color:#1E1B16">② 提可读性</b><span style="font-size:13px;color:#5C5549;line-height:1.6;display:block;margin-top:4px">正文 14px、辅助最小 12px；卡片从 3 列改 2 列，每张从约 172px 放宽到约 238px。</span></div>
+          <div style="background:#F6F3EC;border-radius:14px;padding:14px 16px"><b style="display:block;font-size:14px;color:#1E1B16">③ 说人话</b><span style="font-size:13px;color:#5C5549;line-height:1.6;display:block;margin-top:4px">「删除」改「移至回收站…」；「打开目录」改「打开文件夹」；工程标注移出产品界面。</span></div>
+        </div>
+      </div>
+
+      <div class="scard full">
+        <h2>核心对照 <span class="badge-n">旧 → 新</span></h2>
+        <div class="sd" style="margin-bottom:10px">旧值全部来自 <span class="mono">ui/theme.py</span> 与 <span class="mono">prototype-p0.html</span>，可逐项核对。</div>
+        <table class="cmp">
+          <tr><th style="width:15%">维度</th><th style="width:42%">旧：IDE / 科幻控制台</th><th style="width:43%">新：温暖的工作台</th></tr>
+          <tr><td>底色</td><td class="old">#0a0e17 → #111827 → #1a2332 三层深蓝黑，靠 1px 蓝描边分层</td><td class="new"><b>#F5F2EB</b> 暖纸底 + #FFFFFF 白卡片，靠留白与柔和阴影分层</td></tr>
+          <tr><td>颜色数量</td><td class="old">应用层 CSS 出现 9 个高饱和色值、6 个色相族（蓝/青/绿/金/紫/红），蓝紫按钮、金色标题并存</td><td class="new">中性墨色 + <b>1 个主色 #2B59C3</b>；语义色仅用于成功/危险；来源保留 5 个色相，降饱和到墨色级</td></tr>
+          <tr><td>操作按钮</td><td class="old">蓝「打开目录」、紫「同步」、红「删除」三枚等宽实心高饱和按钮叠放；白字对比度 3.68 / 4.23 / 3.76，均不达 AA</td><td class="new">三层权重：实心主按钮「打开文件夹」→ 描边次按钮「同步」→ 红色文字按钮「移至回收站…」；白字对比度 <b>6.33 / 5.69</b></td></tr>
+          <tr><td>字体</td><td class="old">徽章、路径、文件清单、统计数字都用 Cascadia Code / Consolas 等宽</td><td class="new">界面文字全部用系统 UI 字体；等宽<b>只保留</b>在位置路径与文件名</td></tr>
+          <tr><td>字号</td><td class="old">9px 徽章、10px 描述/图例、11px 正文；共 24 处声明小于 12px</td><td class="new">详情标题 20、卡片标题 16、正文 14、辅助 13、最小 12；无小于 12px 的文字</td></tr>
+          <tr><td>卡片密度</td><td class="old">中部 560px 放 3 列，每列约 172px，描述被迫截成两行 10.5px</td><td class="new">中部 528px 放 <b>2 列</b>，每列约 238px，标题 16px + 两行说明 + 版本大小</td></tr>
+          <tr><td>标题栏</td><td class="old">「◆ SKILL MANAGER」全大写、字距 2px、蓝金撞色，侧栏再重复一遍产品名</td><td class="new">浅色标题栏 + 单一品牌字标，左对齐正常大小写，产品名只出现一次</td></tr>
+          <tr><td>工程标注</td><td class="old">「无技能获取入口（C1）」绿色虚线块与「P1 预留位」虚线框直接嵌在界面里</td><td class="new">产品界面零工程标注；C1 / P1 预留位移到窗口之外的<b>原型标注区</b></td></tr>
+        </table>
+      </div>
+
+      <div class="scard">
+        <h2>色彩令牌 <span class="badge-n">全部通过 AA</span></h2>
+        <div class="sd">对比度为 WCAG 2.1 相对亮度实算值；正文要求 ≥ 4.5:1。</div>
+        <div class="sw-grid">
+          <div class="sw"><div class="sw-c" style="background:#F5F2EB"></div><div class="sw-b"><div class="sw-n">纸面</div><div class="sw-h">#F5F2EB</div><div class="sw-u">主内容区底色</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#FBF9F5"></div><div class="sw-b"><div class="sw-n">侧栏 / 标题栏</div><div class="sw-h">#FBF9F5</div><div class="sw-u">次级表面</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#FFFFFF"></div><div class="sw-b"><div class="sw-n">卡片</div><div class="sw-h">#FFFFFF</div><div class="sw-u">卡片 / 详情 / 弹窗</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#1E1B16"></div><div class="sw-b"><div class="sw-n">主墨</div><div class="sw-h">#1E1B16</div><div class="sw-u">标题 / 正文强调</div><div class="sw-cr">白底 17.16:1</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#5C5549"></div><div class="sw-b"><div class="sw-n">次墨</div><div class="sw-h">#5C5549</div><div class="sw-u">描述 / 正文</div><div class="sw-cr">白底 7.37:1</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#6F6657"></div><div class="sw-b"><div class="sw-n">辅墨</div><div class="sw-h">#6F6657</div><div class="sw-u">标签 / 元信息</div><div class="sw-cr">白底 5.65:1 · 纸底 5.06:1</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#2B59C3"></div><div class="sw-b"><div class="sw-n">主色</div><div class="sw-h">#2B59C3</div><div class="sw-u">唯一强调色 / 主按钮</div><div class="sw-cr">白字 6.33:1</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#2349A6"></div><div class="sw-b"><div class="sw-n">主色 · 悬停</div><div class="sw-h">#2349A6</div><div class="sw-u">悬停 / 选中文字</div><div class="sw-cr">白字 8.15:1</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#EBF0FC"></div><div class="sw-b"><div class="sw-n">主色浅底</div><div class="sw-h">#EBF0FC</div><div class="sw-u">选中项 / 用户来源</div><div class="sw-cr">主色字 5.54:1</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#B3402F"></div><div class="sw-b"><div class="sw-n">危险</div><div class="sw-h">#B3402F</div><div class="sw-u">移至回收站</div><div class="sw-cr">白字 5.69:1</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#FBEDEA"></div><div class="sw-b"><div class="sw-n">危险浅底</div><div class="sw-h">#FBEDEA</div><div class="sw-u">危险悬停 / 弹窗图标</div><div class="sw-cr">危险字 4.99:1</div></div></div>
+          <div class="sw"><div class="sw-c" style="background:#1F7A52"></div><div class="sw-b"><div class="sw-n">成功</div><div class="sw-h">#1F7A52</div><div class="sw-u">可恢复提示</div><div class="sw-cr">浅底 4.67:1</div></div></div>
+        </div>
+      </div>
+
+      <div class="scard">
+        <h2>字号阶 <span class="badge-n">最小 12px</span></h2>
+        <div class="sd">以 4px 为基数。旧版把 9–11px 当作常态，这正是「像 IDE」和「看久了累」的直接来源。</div>
+        <div class="type-row"><div class="type-meta">20 / 600<br>详情标题</div><div class="type-demo" style="font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.2px">deep-research</div></div>
+        <div class="type-row"><div class="type-meta">16 / 600<br>卡片标题</div><div class="type-demo" style="font-size:16px;font-weight:600;line-height:1.35">deep-research</div></div>
+        <div class="type-row"><div class="type-meta">14 / 400<br>正文 · 描述</div><div class="type-demo" style="font-size:14px;line-height:1.6">深度研究：并行子代理多源调研，输出带引用的研究报告</div></div>
+        <div class="type-row"><div class="type-meta">13 / 400<br>辅助信息</div><div class="type-demo" style="font-size:13px;line-height:1.5;color:#5C5549">版本 v1.3.0 · 大小 48.2 KB · 位于本机</div></div>
+        <div class="type-row"><div class="type-meta">12 / 600<br>徽章 · 标签</div><div class="type-demo" style="display:flex;gap:8px;flex-wrap:wrap"><span class="hchip" style="color:#8A5A00;background:#FBF1DC"><span class="hdot"></span>内置</span><span class="hchip" style="color:#0B6B6E;background:#E2F3F2"><span class="hdot"></span>Claude</span><span class="hchip" style="color:#5C5549;background:#F5F2EA;font-weight:500">通用</span></div></div>
+      </div>
+
+      <div class="scard full">
+        <h2>来源色：保留色相，降低饱和 <span class="badge-n">识别不变 · 刺激减半</span></h2>
+        <div class="sd">旧版为 15 个来源各配一个高饱和色，整体像语法高亮。新版保留「内置=琥珀、组合=紫、Claude=青、Agent=绿、用户=蓝」的记忆关系，但把明度压到墨色级、放到浅底上。</div>
+        <div class="hues">
+          <div class="hue"><span class="hchip" style="color:#8A5A00;background:#FBF1DC"><span class="hdot"></span>内置</span><div class="hue-n">内置 · 琥珀</div><div class="hue-p">字 #8A5A00<br>底 #FBF1DC</div><div class="hue-cr">5.28:1</div></div>
+          <div class="hue"><span class="hchip" style="color:#6D3FA8;background:#F3ECFA"><span class="hdot"></span>组合</span><div class="hue-n">组合 · 梅紫</div><div class="hue-p">字 #6D3FA8<br>底 #F3ECFA</div><div class="hue-cr">6.22:1</div></div>
+          <div class="hue"><span class="hchip" style="color:#0B6B6E;background:#E2F3F2"><span class="hdot"></span>Claude</span><div class="hue-n">Claude · 松青</div><div class="hue-p">字 #0B6B6E<br>底 #E2F3F2</div><div class="hue-cr">5.49:1</div></div>
+          <div class="hue"><span class="hchip" style="color:#2E6B3E;background:#E7F3E9"><span class="hdot"></span>Agent</span><div class="hue-n">Agent · 苔绿</div><div class="hue-p">字 #2E6B3E<br>底 #E7F3E9</div><div class="hue-cr">5.59:1</div></div>
+          <div class="hue"><span class="hchip" style="color:#2B59C3;background:#EBF0FC"><span class="hdot"></span>用户</span><div class="hue-n">用户 · 靛蓝</div><div class="hue-p">字 #2B59C3<br>底 #EBF0FC</div><div class="hue-cr">5.54:1</div></div>
+        </div>
+      </div>
+
+      <div class="scard">
+        <h2>形状、间距与层次</h2>
+        <div class="sd">圆角更柔和，但层级不靠堆阴影——多数卡片只有近乎不可见的浮起，悬停与选中才加强。</div>
+        <div class="shape-row">
+          <div class="shape" style="border-radius:14px"><b>卡片</b><span>14px</span></div>
+          <div class="shape" style="border-radius:12px"><b>按钮 / 输入框</b><span>12px</span></div>
+          <div class="shape" style="border-radius:18px"><b>弹窗</b><span>18px</span></div>
+          <div class="shape" style="border-radius:999px;padding-left:18px;padding-right:18px"><b>徽章</b><span>999px</span></div>
+        </div>
+        <div class="sh-box">
+          <div class="sh" style="box-shadow:var(--shadow-card)"><b>静止</b><span>0 1px 2px / 0 4px 14px</span></div>
+          <div class="sh" style="box-shadow:var(--shadow-card-h);transform:translateY(-2px)"><b>悬停</b><span>上浮 2px · 阴影加深</span></div>
+          <div class="sh" style="border-color:#2B59C3;box-shadow:0 0 0 3px rgba(43,88,195,.16),var(--shadow-card)"><b>选中</b><span>2px 主色描边感环</span></div>
+        </div>
+        <div class="note-sm">间距基数 4px：4 · 8 · 12 · 16 · 20 · 24 · 32。卡片内边距 16，网格间距 12，侧栏区块间距 24。</div>
+      </div>
+
+      <div class="scard">
+        <h2>无障碍达标情况</h2>
+        <div class="sd">旧原型在这几项上是空白：无 <span class="mono">:focus-visible</span>、无 ARIA、无减弱动效处理。</div>
+        <ul class="ticks">
+          <li><b>文字对比度：</b>三枚主按钮白字由 3.68 / 4.23 / 3.76 提升到 <b>6.33 / 5.69</b>；用户来源徽章由 3.39 提升到 5.54，全部 ≥ 4.5:1。</li>
+          <li><b>字号下限：</b>正文 14px、辅助最小 12px；旧版 24 处小于 12px 的声明全部消除。</li>
+          <li><b>可操作性：</b>输入框、按钮、筛选、卡片均有可见焦点环；弹窗支持 Esc 关闭；卡片可 Tab 聚焦、回车选中。</li>
+          <li><b>不靠颜色单独表意：</b>来源 = 色点 + 文字标签；危险操作 = 图标 + 动词文案；选中 = 描边环 + 详情联动。</li>
+          <li><b>动效克制：</b>仅 150–200ms 的悬停/弹窗过渡；系统开启减弱动效时全部关闭。</li>
+          <li><b>零外部依赖：</b>图标为内联 SVG，字体取系统 UI 字体，不请求任何外部资源。</li>
+        </ul>
+      </div>
+
+      <div class="scard full">
+        <h2>落地需要同步的四处</h2>
+        <div class="sd">改版只换皮，但以下四处涉及文档与常量，需一并修订才能保持「文档—实现一致」。</div>
+        <div class="delta">
+          <div><b>① ui/theme.py 令牌</b>替换 Sci-fi 调色板、字号与圆角；新增 field / primary-soft / 来源浅底等语义键；文件头注释去掉 “Sci-fi theme”。</div>
+          <div><b>② 尺寸常量</b>侧栏 <code>SIDEBAR_W</code> 220 → 224；详情面板 348；窗口 1100×700 不变；中部卡片由 3 列改 2 列。</div>
+          <div><b>③ PRD-P0 §5.1</b>「深色科技风 / 侧栏 200px」改为本规范（并修正旧文档与常量不符）；补充搜索空状态；P1 预留位标注移到产品界面之外。</div>
+          <div><b>④ 界面文案</b>打开目录→打开文件夹、删除→移至回收站…、筛选项与分类徽章改口语标签；同步/跨平台等术语变更需产品确认后进 i18n。</div>
+        </div>
+        <div class="note-sm">实现提示：customtkinter 没有原生投影，静止态可用 1px 描边 + 纸底与白卡片的明度差近似；悬停/选中用 <span class="mono">border_color</span> 与 <span class="mono">fg_color</span> 切换即可，无需引入新依赖。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var SKILLS=[
+    {name:"deep-research",src:"builtin",cat:"cross_platform",desc:"深度研究：并行子代理多源调研，输出带引用的研究报告",ver:"1.3.0",size:"48.2 KB",files:"SKILL.md\nreferences/\nscripts/"},
+    {name:"pptx",src:"builtin",cat:"cross_platform",desc:"PPT 工具：创建、编辑、读取 PowerPoint 演示文稿",ver:"1.2.1",size:"212.6 KB",files:"SKILL.md\nscripts/\nassets/"},
+    {name:"docx",src:"builtin",cat:"cross_platform",desc:"Word 文档：创建、编辑、读取 .docx 文件",ver:"1.1.0",size:"186.4 KB",files:"SKILL.md\nscripts/\nooxml/"},
+    {name:"compose-orchestrator",src:"compose",cat:"native",desc:"Compose 模式组合编排技能，串联多技能工作流",ver:"0.9.2",size:"31.8 KB",files:"SKILL.md\nreferences/"},
+    {name:"lark-base",src:"claude",cat:"installed",desc:"飞书多维表格：建表、字段、记录操作",ver:"1.0.0",size:"22.4 KB",files:"SKILL.md\nreferences/"},
+    {name:"frontend-design",src:"claude",cat:"installed",desc:"前端设计：UI/UX 视觉设计指导，避免千篇一律的 AI 审美",ver:"1.0.0",size:"14.1 KB",files:"SKILL.md"},
+    {name:"playwright-cli",src:"agent",cat:"installed",desc:"Playwright：浏览器自动化测试与页面操作",ver:"0.8.3",size:"56.7 KB",files:"SKILL.md\nscripts/"},
+    {name:"lark-calendar",src:"agent",cat:"installed",desc:"飞书日历：管理日程和会议室",ver:"1.0.0",size:"18.9 KB",files:"SKILL.md"},
+    {name:"my-weekly-report",src:"user",cat:"installed",desc:"按公司规范生成项目周报，含进度汇总与问题跟踪",ver:"0.1.0",size:"8.3 KB",files:"SKILL.md\nassets/"},
+    {name:"python-encoding-fix",src:"user",cat:"installed",desc:"Windows UTF-8 编码兼容修复",ver:"0.2.0",size:"6.1 KB",files:"SKILL.md"}
+  ];
+  var SRC={
+    builtin:{label:"内置",text:"#8A5A00",bg:"#FBF1DC",dot:"#D08A12"},
+    compose:{label:"组合",text:"#6D3FA8",bg:"#F3ECFA",dot:"#7B4DB8"},
+    claude:{label:"Claude",text:"#0B6B6E",bg:"#E2F3F2",dot:"#12888B"},
+    agent:{label:"Agent",text:"#2E6B3E",bg:"#E7F3E9",dot:"#3D8C52"},
+    user:{label:"用户",text:"#2B59C3",bg:"#EBF0FC",dot:"#3B66D0"}
+  };
+  var CAT={cross_platform:"通用",native:"专属",installed:"我安装的"};
+  var FILTERS=[["all","全部技能"],["cross_platform","通用技能"],["native","专属技能"],["installed","我安装的"]];
+  var ICON={
+    folder:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.6c0-.8.6-1.4 1.4-1.4h2.9l1.4 1.6h4.9c.8 0 1.4.6 1.4 1.4v5.3c0 .8-.6 1.4-1.4 1.4H3.4c-.8 0-1.4-.6-1.4-1.4V4.6Z"/></svg>',
+    sync:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 0 1-8.6 3.5M3 8a5 5 0 0 1 8.6-3.5"/><path d="M11.6 2.4v2.6H9M4.4 13.6v-2.6H7"/></svg>',
+    trash:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.2h11M5.8 4.2V3c0-.6.4-1 1-1h2.4c.6 0 1 .4 1 1v1.2M4 4.2l.6 8.3c0 .8.7 1.5 1.5 1.5h3.8c.8 0 1.5-.7 1.5-1.5l.6-8.3M6.7 7v4.2M9.3 7v4.2"/></svg>',
+    lock:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="6.6" rx="1.8"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7"/></svg>',
+    check:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.4" stroke-width="0"/><path d="M3.4 8.4l3 3 6.2-6.6"/></svg>',
+    file:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3"/></svg>',
+    dir:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 4.4c0-.7.5-1.2 1.2-1.2h3l1.3 1.5h5.7c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2V4.4Z"/></svg>',
+    empty:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/><path d="M8.2 10.6h4.8" stroke-opacity=".55"/></svg>'
+  };
+  var cur="all", sel=null, timer=null;
+  var $=function(id){return document.getElementById(id)};
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+  function fmtPath(p){return esc(p).replace(/\\/g,"\\<wbr>")}
+  function srcChip(src){var m=SRC[src];return '<span class="chip" style="color:'+m.text+';background:'+m.bg+'"><span class="cdot"></span>'+m.label+'</span>'}
+
+  function renderFilters(){
+    $("filters").innerHTML=FILTERS.map(function(f){
+      var n=f[0]==="all"?SKILLS.length:SKILLS.filter(function(s){return s.cat===f[0]}).length;
+      return '<button type="button" class="fbtn'+(cur===f[0]?" on":"")+'" data-f="'+f[0]+'" aria-pressed="'+(cur===f[0])+'"><span>'+f[1]+'</span><span class="fcount">'+n+'</span></button>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll(".fbtn"),function(b){
+      b.onclick=function(){cur=b.dataset.f;renderFilters();renderGrid()};
+    });
+  }
+  function renderLegend(){
+    var order=[],seen={};
+    SKILLS.forEach(function(s){if(!seen[s.src]){seen[s.src]=0;order.push(s.src)}seen[s.src]++});
+    $("legend").innerHTML=order.map(function(k){
+      return '<div class="legend"><span class="ldot" style="background:'+SRC[k].dot+'"></span><span>'+SRC[k].label+'</span><span class="lcount">'+seen[k]+'</span></div>';
+    }).join("");
+  }
+  function visible(){
+    var q=$("search").value.trim().toLowerCase();
+    return SKILLS.filter(function(s){
+      if(cur!=="all"&&s.cat!==cur)return false;
+      if(q&&(s.name+" "+s.desc).toLowerCase().indexOf(q)<0)return false;
+      return true;
+    });
+  }
+  function renderGrid(){
+    var list=visible();
+    if(!list.length){
+      $("grid").innerHTML='<div class="empty"><div class="empty-ico">'+ICON.empty+'</div><h3>没有找到匹配的技能</h3><p>换个关键词，或清空筛选条件再试试。</p><button type="button" class="btn btn-secondary" id="bClear">清空搜索与筛选</button></div>';
+      $("count").textContent="显示 0 / 共 "+SKILLS.length+" 个";
+      $("bClear").onclick=function(){$("search").value="";cur="all";renderFilters();renderGrid()};
+      return;
+    }
+    $("grid").innerHTML=list.map(function(s,i){
+      return '<article class="card'+(sel===s.name?" sel":"")+'" role="button" tabindex="0" data-i="'+i+'" aria-pressed="'+(sel===s.name)+'">'+
+        '<div class="card-top">'+srcChip(s.src)+'<span class="chip-cat">'+CAT[s.cat]+'</span></div>'+
+        '<div class="cname">'+esc(s.name)+'</div><div class="cdesc">'+esc(s.desc)+'</div>'+
+        '<div class="cmeta"><span>v'+esc(s.ver)+'</span><span class="sep">·</span><span>'+esc(s.size)+'</span></div></article>';
+    }).join("");
+    $("count").textContent="显示 "+list.length+" / 共 "+SKILLS.length+" 个";
+    Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){
+      var s=list[+c.dataset.i];
+      function pick(){sel=s.name;renderGrid();showDetail(s)}
+      c.onclick=pick;
+      c.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
+    });
+  }
+  function readonly(s){return s.src==="builtin"||s.src==="compose"}
+  function toast(msg){
+    var t=$("toast");
+    t.innerHTML=ICON.check+"<span>"+esc(msg)+"</span>";
+    t.classList.add("on");
+    clearTimeout(toast._t);
+    toast._t=setTimeout(function(){t.classList.remove("on")},2600);
+  }
+  function showDetail(s){
+    $("dTop").innerHTML=srcChip(s.src)+'<span class="chip-cat">'+CAT[s.cat]+'</span>';
+    $("dName").textContent=s.name;
+    $("dDesc").textContent=s.desc;
+    $("dVer").textContent="v"+s.ver;
+    $("dSize").textContent=s.size;
+    var prefix=(s.src==="builtin"||s.src==="compose")?"C:\\Users\\dev\\.local\\share\\mimocode\\":"C:\\Users\\dev\\."+s.src+"\\";
+    $("dPath").innerHTML=fmtPath(prefix+"skills\\"+s.name+"\\");
+    $("dFiles").innerHTML=s.files.split("\n").map(function(f){
+      var isDir=f.slice(-1)==="/";
+      return '<span class="file">'+(isDir?ICON.dir:ICON.file)+'<span>'+esc(f)+'</span></span>';
+    }).join("");
+    var b='';
+    if(readonly(s)){
+      b='<div class="protected">'+ICON.lock+'<div><strong>内置技能，不可删除</strong><span>由应用内置提供，始终可用，不提供同步与移除操作。</span></div></div>';
+    }else{
+      b='<button type="button" class="btn btn-primary" id="bOpen">'+ICON.folder+'<span>打开文件夹</span></button>'+
+        '<div class="drow"><button type="button" class="btn btn-secondary" id="bSync">'+ICON.sync+'<span>同步</span></button>'+
+        '<button type="button" class="btn btn-quiet-danger" id="bDel">'+ICON.trash+'<span>移至回收站…</span></button></div>';
+    }
+    $("dBtns").innerHTML=b;
+    if(!readonly(s)){
+      $("bOpen").onclick=function(){toast("已打开技能所在文件夹（示意）")};
+      $("bSync").onclick=function(){toast("已同步（示意）")};
+      $("bDel").onclick=function(){$("mPath").innerHTML=fmtPath($("dPath").textContent);openModal()};
+    }
+  }
+  function openModal(){$("modalBg").classList.add("on");$("mOk").focus()}
+  function closeModal(){$("modalBg").classList.remove("on")}
+  $("mCancel").onclick=closeModal;
+  $("mOk").onclick=function(){closeModal();toast("已移至回收站，可随时恢复（示意）")};
+  $("modalBg").onclick=function(e){if(e.target===$("modalBg"))closeModal()};
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("modalBg").classList.contains("on"))closeModal()});
+  $("search").oninput=function(){clearTimeout(timer);timer=setTimeout(renderGrid,300)};
+
+  var win=$("window"),wrap=$("win-wrap"),stage=$("stage");
+  function fit(){
+    if(!$("v1").classList.contains("on"))return;
+    var w=stage.clientWidth-40;
+    var s=Math.min(1,w/1100);
+    win.style.transformOrigin="top left";
+    win.style.transform="scale("+s+")";
+    wrap.style.width=(1100*s)+"px";
+    wrap.style.height=(700*s)+"px";
+    wrap.style.margin="0 auto";
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
+    t.onclick=function(){
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(x){x.classList.remove("on");x.setAttribute("aria-selected","false")});
+      Array.prototype.forEach.call(document.querySelectorAll(".view"),function(x){x.classList.remove("on")});
+      t.classList.add("on");t.setAttribute("aria-selected","true");
+      $(t.dataset.v).classList.add("on");
+      if(t.dataset.v==="v1")requestAnimationFrame(fit);
+    };
+  });
+  window.addEventListener("resize",fit);
+  $("sideNum").textContent=SKILLS.length;
+  renderFilters();renderLegend();showDetail(SKILLS[0]);sel=SKILLS[0].name;renderGrid();fit();
+  if(location.hash==="#spec"){document.querySelector('.tab[data-v="v2"]').click()}
+  var q=new URLSearchParams(location.search), st=q.get("state");
+  if(st){var s0=SKILLS[4];sel=s0.name;renderGrid();showDetail(s0);
+    if(st==="modal"){$("mPath").innerHTML=fmtPath($("dPath").textContent);openModal()}
+    if(st==="empty"){$("search").value="zzzz";renderGrid()}}
+})();
+</script>
+</body>
+</html>
