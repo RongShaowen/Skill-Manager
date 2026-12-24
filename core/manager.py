@@ -6,6 +6,7 @@ import shutil
 import subprocess
 from utils.paths import HOME
 from utils.logger import get_logger
+from utils.security import audit_path_safe, is_safe_filename, sanitize_path
 
 _log = get_logger("manager")
 
@@ -71,8 +72,21 @@ def sync_skill(skill_path: str, target: str) -> str:
     if target not in SYNC_TARGETS:
         raise ValueError(f"Unknown target: {target}")
 
+    skill_path = os.path.normpath(skill_path)
+    if not os.path.isdir(skill_path):
+        raise FileNotFoundError(f"Skill directory not found: {skill_path}")
+    # P2 audit call point (reserved, minimal check only; see
+    # utils.security.audit_path_safe). Sync is a local copy between
+    # harness directories, never a remote fetch (ADR 0001).
+    if not audit_path_safe(skill_path):
+        raise ValueError(f"Unsafe skill path: {skill_path}")
+
     skill_name = os.path.basename(skill_path)
-    dest_dir = os.path.join(SYNC_TARGETS[target], skill_name)
+    if not is_safe_filename(skill_name):
+        raise ValueError(f"Unsafe skill name: {skill_name!r}")
+    # Reject any destination that would escape the target root,
+    # including via a symlinked target directory.
+    dest_dir = sanitize_path(SYNC_TARGETS[target], skill_name)
     tmp_dir = dest_dir + ".tmp"
 
     try:
@@ -114,9 +128,11 @@ def _replace_dir(src: str, dst: str) -> None:
 
 def get_sync_targets(skill_path: str) -> list[str]:
     """Return list of target keys where this skill can be synced."""
+    normalized = os.path.normpath(skill_path)
     current_source = None
     for key, base in SYNC_TARGETS.items():
-        if skill_path.startswith(base):
+        base = os.path.normpath(base)
+        if normalized == base or normalized.startswith(base + os.sep):
             current_source = key
             break
     return [k for k in SYNC_TARGETS if k != current_source]

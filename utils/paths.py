@@ -70,19 +70,9 @@ _DISCOVERY_IGNORE_DIRS = frozenset({
     ".next", ".nuxt", ".output", "coverage", ".turbo",
 })
 
-# Directories that are known to contain skills (fast-path hints)
-_DISCOVERY_HINT_DIRS = frozenset({
-    "skills", "skill", "mcp_servers", "prompts",
-})
-
-
 # ── Config helpers ─────────────────────────────────────────
 _CONFIG_DIR = os.path.join(HOME, ".skill_manager")
 _CONFIG_FILE = os.path.join(_CONFIG_DIR, "config.json")
-
-
-def _ensure_config_dir() -> None:
-    os.makedirs(_CONFIG_DIR, exist_ok=True)
 
 
 def load_custom_sources() -> list[tuple[str, str]]:
@@ -114,53 +104,6 @@ def load_custom_sources() -> list[tuple[str, str]]:
     except Exception as e:
         _log.warning("Failed to load custom sources config: %s", e)
         return []
-
-
-def save_custom_source(name: str, path: str) -> bool:
-    """Add a custom source directory to config file."""
-    _ensure_config_dir()
-    cfg: dict = {}
-    if os.path.isfile(_CONFIG_FILE):
-        try:
-            with open(_CONFIG_FILE, "r", encoding="utf-8") as f:
-                cfg = json.load(f)
-        except Exception:
-            cfg = {}
-
-    custom = cfg.setdefault("custom_sources", [])
-    # Avoid duplicates
-    for existing in custom:
-        if existing.get("path") == path:
-            return False
-    custom.append({"name": name, "path": path})
-
-    try:
-        with open(_CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, ensure_ascii=False, indent=2)
-        return True
-    except Exception as e:
-        _log.error("Failed to save custom source: %s", e)
-        return False
-
-
-def remove_custom_source(path: str) -> bool:
-    """Remove a custom source from config file."""
-    if not os.path.isfile(_CONFIG_FILE):
-        return False
-    try:
-        with open(_CONFIG_FILE, "r", encoding="utf-8") as f:
-            cfg = json.load(f)
-        custom = cfg.get("custom_sources", [])
-        new_custom = [c for c in custom if c.get("path") != path]
-        if len(new_custom) == len(custom):
-            return False
-        cfg["custom_sources"] = new_custom
-        with open(_CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, ensure_ascii=False, indent=2)
-        return True
-    except Exception as e:
-        _log.error("Failed to remove custom source: %s", e)
-        return False
 
 
 # ── Public API ─────────────────────────────────────────────

@@ -116,14 +116,6 @@ class SkillInfo:
     def is_readonly(self) -> bool:
         return self.source in ("builtin", "compose")
 
-    @property
-    def category_label(self) -> str:
-        labels = {
-            "cross_platform": "跨平台",
-            "native": "平台专属",
-            "installed": "用户安装",
-        }
-        return labels.get(self.category, self.category)
 
 
 _FRONT_MATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)

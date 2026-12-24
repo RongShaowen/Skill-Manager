@@ -52,7 +52,7 @@ class Sidebar(ctk.CTkFrame):
         self._filter_buttons: dict[str, ctk.CTkButton] = {}
 
         # "All" filter
-        self._make_filter_btn("all", t("filter_all"))
+        self._make_filter_btn("all", t("all"))
 
         # Category filters will be added in update_stats()
 
@@ -64,7 +64,7 @@ class Sidebar(ctk.CTkFrame):
         self._legend_frame.pack(fill="x", padx=16, pady=(0, 20))
 
         legend_title = ctk.CTkLabel(
-            self._legend_frame, text=t("legend_title"), font=FONT_SMALL,
+            self._legend_frame, text=t("source_legend"), font=FONT_SMALL,
             text_color=COLORS["text_dim"]
         )
         legend_title.pack(anchor="w", pady=(0, 6))
@@ -103,14 +103,14 @@ class Sidebar(ctk.CTkFrame):
         """Update statistics display and rebuild filters."""
         # Total
         total = sum(counts.values())
-        self._total_label.configure(text=f"{t('total_skills')} {total}")
+        self._total_label.configure(text=f"{t('stats_total')} {total}")
 
         # Rebuild category filter buttons
         for btn in self._filter_buttons.values():
             btn.destroy()
         self._filter_buttons.clear()
 
-        self._make_filter_btn("all", t("filter_all"))
+        self._make_filter_btn("all", t("all"))
         for cat, cnt in cat_counts.items():
             self._make_filter_btn(cat, f"{cat} ({cnt})")
 
