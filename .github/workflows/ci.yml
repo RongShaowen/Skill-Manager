@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  guard-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # ADR 0001: remote skill fetching must never come back.
+      - name: No-fetch guard
+        run: python scripts/check_no_fetch.py
+      - name: Byte-compile all sources
+        run: python -m compileall -q app.py main.py core ui utils scripts tests
+      # Stdlib unittest only; GUI (customtkinter) is not installed in
+      # CI, so tests cover core/utils logic and the guard script.
+      # Full lint/test/release pipeline lands with P0-8 (FR-08).
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
