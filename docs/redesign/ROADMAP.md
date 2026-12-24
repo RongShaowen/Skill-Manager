@@ -77,6 +77,7 @@ harnesses:
     evidence_ref: "Claude Code 官方 skills 目录"
     writable: true
     sync_target: true
+    invocation_style: slash   # slash | mention | natural_language | none
   - id: mimocode_builtin
     label_key: harness.mimocode_builtin
     kind: agent
@@ -86,12 +87,14 @@ harnesses:
     evidence_ref: "MiMoCode 内置技能目录"
     writable: false
     sync_target: false
+    invocation_style: slash
 ```
 
-必备字段：`id`、`label_key`、`kind`、`roots[{scope, pattern}]`、`evidence`、`evidence_ref`、`writable`、`sync_target`。
+必备字段：`id`、`label_key`、`kind`、`roots[{scope, pattern}]`、`evidence`、`evidence_ref`、`writable`、`sync_target`、`invocation_style`。
 规则：
 - `evidence` 为 `verified` 必须填 `evidence_ref`，否则 CI 拒绝；v1.4.1 中标为 speculative 的 GitHub Copilot 路径、`~/.mcp/skills`、`~/.continue/skills`、`~/.aider/skills` 一律降为 `inferred`，不得宣称确认可调用。
 - 新增 harness 只需改 YAML，不改代码；registry 有 schema 校验与版本字段。
+- **调用方式由 registry 生成**：`invocation_style` 取值 `slash`（`/<skill-name>`）/ `mention`（如 Codex 的 `$<skill-name>`）/ `natural_language`（自然语言点名，如 Gemini CLI，不得伪造斜杠命令）/ `none`（无直接调用入口，只展示可用性）。详情页的调用方式文案与一键复制内容一律由该字段生成，UI 不得硬编码各工具的命令格式；新增 harness 时必须同时声明其调用方式及官方依据（写入 `evidence_ref` 或同目录说明）。
 - **project 作用域**必须纳入：`{project}` 由已打开/已登记的项目根列表展开，补齐 v1.4.1 只扫 `~` 的重大盲区。
 
 ### 1.3 SkillInfo v2 数据模型（C2 落点）
@@ -108,7 +111,7 @@ class SkillInfo:
     callable_by: list[str]       # 所有可调用的 harness id（可多值）
     scope: str                   # user | project | global
     evidence: str                # verified | inferred | unknown
-    origin_scope: str            # 旧 category 重命名：cross_platform/native/installed
+    origin_scope: str            # 归属三类：shared（共用）/ bundled（harness 自带）/ installed（我安装的）；由旧 category 值迁移：cross_platform→shared、native→bundled、installed→installed
     category: str | None         # 能力域一级域 id；未判定时 None（显式展示"未分类"）
     tags: list[str]
     category_confidence: float
@@ -146,8 +149,8 @@ class SkillInfo:
 | ops_runtime | 系统运维 | loop、mcp、encoding-fix |
 | unclassified | 未分类 | 兜底，必须可见可筛 |
 
-归类优先级（高→低）：frontmatter 的 `category`/`tags` 扩展字段 → 关键词规则（基于 `name`/`description`，输出置信度） → 用户覆盖 → `unclassified`。
-- 置信度低于阈值（如 0.6）**不得强制归类**，落 `unclassified` 并给出归类依据，避免不实标注。
+归类优先级（高→低）：**用户覆盖** → frontmatter 的 `category`/`tags` 扩展字段 → 关键词规则（基于 `name`/`description`，输出置信度） → `unclassified`。用户手动更正的分类是最高优先级，重新扫描与规则更新都不得覆盖它；只有用户再次手动修改或显式清除覆盖时才变化。
+- 置信度低于阈值（如 0.6）**不得强制归类**，落 `unclassified`，避免不实标注。置信度与命中依据是分类引擎的诊断信息，只记录在日志/调试视图，**不出现在详情主区**（见 UI-REVIEW-v4 §2）；详情只展示分类标签本身，用户可手动更正（更正即用户覆盖，优先级最高）。
 - 用户覆盖持久化到 `~/.skill_manager/overrides.json`（带 config schema version），**不写技能原文件**。
 - 去掉 `_CN_MAP` 45 条硬编码短语；i18n 只负责 UI 文案与标签，不伪造"翻译"。
 - `category` 与 `origin_scope` / `harness_id` 正交，侧栏改为**分类 × harness 双维筛选**，统计与搜索同步支持。
@@ -178,7 +181,7 @@ class SkillInfo:
 | P0-5 | CI 守门 `scripts/check_no_fetch.py`：扫描网络库导入、下载类符号、下载按钮键；例外需 `# no-fetch-exception: <理由>` 且计数受控 | C1 永不恢复 | CI 对注入的测试样例能 fail |
 | P0-6 | README 重写：删 4.1/4.2 安装包获取、6.8、8 中下载相关条目、11 中下载 FAQ、目录与更新日志对应项；改为"仅源码/安装包运行" | C1 / A | 文档—实现不符项 = 0 |
 | P0-7 | 补 LICENSE（MIT）、CHANGELOG.md、tag 对齐；版本号收敛到 `_version.py` 单一来源（`app.py`/`installer.iss`/UA/README 全部引用） | A | 四处版本号一致；API `license` 非 null |
-| P0-8 | GitHub Actions：lint（ruff/mypy）→ pytest → build exe → build installer → 自动 Release 产物 | A | CI 全绿且产出可下载 exe + installer |
+| P0-8 | GitHub Actions：lint（ruff/mypy）→ pytest → build exe → build installer → 自动 Release 产物（附 `SHA256SUMS`）。P0 产物**未做 Windows 代码签名**，首次运行会触发 SmartScreen 提示：这是 P0 的已知取舍，须在 Release notes 与 README 安装章节明示并给出校验方法；签名方案（证书/云签名服务）单独评估，不阻塞 P0 | A | CI 全绿且产出可下载 exe + installer + SHA256SUMS；Release notes 含未签名说明与校验步骤 |
 | P0-9 | `is_readonly` 下沉：`delete_skill()` 内校验；删除改可恢复（回收站/备份目录） | C | core 层绕过删除内置技能的测试必须失败 |
 | P0-10 | 删除攻面归零说明写入安全文档；保留路径穿越/文件名校验用于同步与审计 | C1 / D | 安全文档无"已修复下载漏洞"式不实表述 |
 
@@ -187,15 +190,16 @@ class SkillInfo:
 | ID | 动作 | 对应 | 验收 |
 |---|---|---|---|
 | P1-1 | 落地 `harnesses.yaml` + `harness_registry.py`（schema 校验、evidence 校验、project 作用域展开） | C2 | `verified` 项 100% 有 `evidence_ref`；speculative 路径全部 `inferred` |
-| P1-2 | `SkillInfo` v2 迁移；旧 `category` → `origin_scope`；新增 `id`/`harness_id`/`callable_by`/`scope`/`evidence`/`content_hash` | C2 | 数据迁移测试覆盖旧配置；`config.json` 带 schema version |
+| P1-2 | `SkillInfo` v2 迁移；旧 `category` → `origin_scope`，枚举值同步迁移 `cross_platform→shared`、`native→bundled`、`installed→installed`（三类互斥穷尽，见 UI-REVIEW-v3 §2）；新增 `id`/`harness_id`/`callable_by`/`scope`/`evidence`/`content_hash` | C2 | 数据迁移测试覆盖旧配置；`config.json` 带 schema version |
 | P1-3 | `callable_by` 多值解析：符号链接 realpath 反查、共享目录、同步副本识别 | C2 | 共享目录技能返回 ≥2 个 harness 的用例通过 |
 | P1-4 | 去重改为 `(harness, scope, name)`；同名不同 harness 保留并标"多注册/冲突"，不删除 | C2 / C(上一轮去重 bug) | 同名跨 harness 技能同时出现在结果中 |
-| P1-5 | 落地 `taxonomy.yaml` + 归类引擎（frontmatter → 规则 → 用户覆盖 → 未分类）、置信度与依据 | C3 | 分类覆盖率 ≥90%；低置信度 0 个强制归类 |
+| P1-5 | 落地 `taxonomy.yaml` + 归类引擎（**用户覆盖 → frontmatter → 规则 → 未分类**）；置信度与命中依据只写入日志/调试信息，不进入产品界面 | C3 | 分类覆盖率 ≥90%；低置信度 0 个强制归类；用户覆盖在重新扫描后保持不变（回归用例） |
 | P1-6 | 用户覆盖持久化 `overrides.json`，只读技能目录 | C3 / 1.5 | 归类后技能目录 mtime/hash 不变 |
-| P1-7 | UI 双维筛选（分类 × harness）、详情面板展示 harness/evidence/callable_by/分类依据、未知态可见可手改 | C2 / C3 | 每个卡片与详情均可回答"能被谁调用" |
+| P1-7 | UI 双维筛选（分类 × harness）；详情主区只展示用户决策所需信息：分类标签、可用/不可用 harness 矩阵、每个可用 harness 的调用方式（由 registry `invocation_style` 生成，支持一键复制）；归属依据/路径/文件清单/版本/大小收进默认折叠的「技术信息」；分类置信度与命中依据不进入产品界面；`unknown` 归属可见且可手动指定；同步入口文案为「同步到其他工具…」并带说明弹窗（本地复制，非下载/云同步/自动更新，目标同名将被替换） | C2 / C3 | 每个卡片与详情均可回答"能被谁调用、怎么调用"；详情主区无置信度/命中依据等诊断信息；同步目标由 registry 生成，不在 UI 写死 |
 | P1-8 | 修正 `ui → app` 反向依赖（版本注入）；分类/来源键全部走 label + i18n | B / C | 依赖方向 CI 检查通过；UI 无原始英文键 |
 | P1-9 | 索引缓存 + watchdog 增量刷新 + 手动刷新按钮；卡片复用（非全量重建） | C | 118 技能首屏 ≤1.5s；防抖内复用命中率 ≥90% |
 | P1-10 | 单测 ≥20 例（registry、扫描、去重、归类、路径安全、只读、迁移）+ 分支覆盖 ≥70% | B | pytest + coverage 达标 |
+| P1-11 | 侧栏可收起与交互对称性：搜索可清除、筛选可撤销、详情可关闭、弹窗 Esc/遮罩关闭且焦点归还触发元素、选中项跟随列表；归属三类（shared/bundled/installed）互斥穷尽，点击归属在侧栏展开全部 harness 明细，「我安装的」给能用/不能用双列（见 UI-REVIEW-v3 §4、UI-REVIEW-v4 §5） | C2 / B | 对称性清单逐项可操作且有键盘路径；归属计数之和 = 技能总数 |
 
 ### P2 差异化：审计与治理能力
 
@@ -296,5 +300,5 @@ class SkillInfo:
 | C1 删除后用户失去导入途径 | 在 README 明确本工具不承担获取，引导至各 harness 原生机制；不提供任何替代下载入口 |
 | registry 中 `inferred` 项被误当作事实 | UI 强制显示证据等级与依据，CI 校验 `verified` 必须有 ref |
 | SkillInfo v2 迁移破坏旧配置 | config schema version + 迁移测试 + 旧版配置只读兼容 |
-| 分类误判影响治理决策 | 置信度阈值 + 归类依据可见 + 用户覆盖 + `unclassified` 兜底 |
+| 分类误判影响治理决策 | 置信度阈值 + 依据可查（日志/调试，不占详情主区）+ 用户覆盖（最高优先级）+ `unclassified` 兜底 |
 | CI 守门过严阻断合法改动 | 例外注释白名单 + 计数上限 + 新 ADR 显式撤销通道 |

@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skill Manager · 界面改版提案 v4</title>
+<style>
+/* ============ 设计令牌（v2 色板；v3 增补 harness 身份色与归属 chip） ============ */
+:root{
+  --paper:#F5F2EB; --panel:#FBF9F5; --card:#FFFFFF;
+  --line:#E6E0D4; --line-2:#D8D0C0; --field:#948A75;
+  --ink:#1E1B16; --ink-2:#5C5549; --ink-3:#6F6657;
+  --primary:#2B59C3; --primary-h:#2349A6; --primary-soft:#EBF0FC; --primary-ring:rgba(43,88,195,.22);
+  --danger:#B3402F; --danger-h:#9A3225; --danger-soft:#FBEDEA;
+  --success:#1F7A52; --success-soft:#E6F4EC;
+  --r-card:14px; --r-md:12px; --r-sm:8px; --r-modal:18px; --r-pill:999px;
+  --shadow-card:0 1px 2px rgba(30,27,22,.04), 0 4px 14px rgba(30,27,22,.045);
+  --shadow-card-h:0 2px 4px rgba(30,27,22,.05), 0 10px 24px rgba(30,27,22,.08);
+  --shadow-window:0 28px 72px rgba(42,34,20,.24), 0 2px 6px rgba(42,34,20,.08);
+  --ease:cubic-bezier(.2,.7,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{
+  background:#EFEBE2; color:#23201B; font-size:14px; line-height:1.6;
+  font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+svg{display:block}
+button{font-family:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 24px 72px}
+
+/* ============ 文档外壳 ============ */
+.doc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.kicker{font-size:12px;font-weight:700;color:var(--primary);letter-spacing:.08em;margin-bottom:8px}
+.doc-head h1{font-size:26px;font-weight:700;letter-spacing:-.2px;line-height:1.25;color:#1E1B16}
+.doc-head h1 em{font-style:normal;font-weight:500;color:#6F6657}
+.doc-head .sub{margin-top:8px;color:#5C5549;font-size:14px;max-width:700px}
+.doc-head .mono{white-space:nowrap}
+.doc-meta{display:flex;gap:8px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;background:#FBF9F4;border:1px solid #DDD6C7;color:#5C5549;white-space:nowrap}
+.tag.accent{background:var(--primary-soft);border-color:#C9D6F5;color:#2349A6}
+
+.tabs{display:inline-flex;gap:2px;background:#E5E0D4;padding:4px;border-radius:12px;margin-bottom:18px}
+.tab{border:0;background:transparent;height:36px;padding:0 18px;border-radius:9px;cursor:pointer;font-size:13.5px;color:#5C5549;transition:background .15s,color .15s}
+.tab:hover{color:#1E1B16}
+.tab.on{background:#FFFDF9;color:#1E1B16;font-weight:600;box-shadow:0 1px 2px rgba(30,27,22,.10)}
+.tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.view{display:none}
+.view.on{display:block}
+.lead{background:#FBF9F4;border:1px solid #E1DACB;border-radius:12px;padding:11px 14px;font-size:13px;color:#5C5549;margin-bottom:14px}
+.lead b{color:#1E1B16;font-weight:600}
+
+.stage{
+  background-color:#E3DDD0;
+  background-image:radial-gradient(rgba(90,76,48,.13) 1px, transparent 1px);
+  background-size:22px 22px;
+  border:1px solid #D3CCBC; border-radius:22px; padding:20px; overflow:hidden;
+}
+#win-wrap{width:1100px}
+
+.annot{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.annot-label{font-size:12px;font-weight:700;color:#6F6657;margin-right:2px}
+.annot-chip{font-size:12px;line-height:1.4;padding:5px 11px;border-radius:999px;background:#FBF9F4;border:1px solid #DDD6C7;color:#5C5549}
+.annot-chip.ok{background:#E9F3EC;border-color:#C6E2D0;color:#1B6645}
+.annot-chip.dash{border-style:dashed;color:#6F6657;background:transparent}
+
+/* ============ 产品窗口 ============ */
+.window{
+  width:1100px; height:700px; background:var(--paper); border-radius:18px; overflow:hidden;
+  display:flex; flex-direction:column; position:relative;
+  box-shadow:var(--shadow-window);
+  border:1px solid rgba(120,104,74,.18);
+  font-size:14px; line-height:1.5; color:var(--ink);
+}
+.app button{font-family:inherit}
+.app :focus-visible{outline:none}
+.app .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.app .btn-quiet-danger:focus-visible{outline-color:var(--danger)}
+
+/* 标题栏 */
+.app .titlebar{height:46px;flex:0 0 auto;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 6px 0 10px;gap:9px;user-select:none}
+.app .tb-toggle{width:34px;height:30px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:var(--ink-2);cursor:pointer;transition:background .15s,color .15s}
+.app .tb-toggle:hover{background:#EFEBE1;color:var(--ink)}
+.app .tb-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.app.side-closed .tb-toggle{color:var(--primary);background:var(--primary-soft)}
+.app.side-closed .tb-toggle:hover{background:#DEE7FB}
+.app .brand-mark{width:26px;height:26px;border-radius:8px;background:linear-gradient(150deg,#3D6BDB 0%,#2448A8 100%);display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(30,40,90,.25);flex:0 0 auto;margin-left:1px}
+.app .brand-name{font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:0}
+.app .brand-ver{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;margin-left:2px}
+.app .tb-space{flex:1}
+.app .tb-ctl{width:40px;height:30px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:var(--ink-2);cursor:default}
+.app .tb-ctl:hover{background:#EFEBE1;color:var(--ink)}
+.app .tb-ctl.close:hover{background:#F6E1DB;color:var(--danger)}
+
+/* 主体三栏 */
+.app .body{display:flex;flex:1;min-height:0;position:relative}
+
+/* 侧栏：224 → 0 可收起 */
+.app .sidebar{width:224px;flex:0 0 224px;background:var(--panel);border-right:1px solid var(--line);overflow:hidden;min-height:0;opacity:1;transition:width .22s var(--ease),flex-basis .22s var(--ease),opacity .16s ease,border-color .2s ease}
+.app.side-closed .sidebar{width:0;flex-basis:0;opacity:0;border-right-color:transparent;pointer-events:none}
+.app .side{width:224px;height:100%;overflow-y:auto;scrollbar-gutter:stable;padding:16px 8px 10px 16px;display:flex;flex-direction:column;scrollbar-width:thin;scrollbar-color:#D5CCBB transparent}
+.app .side::-webkit-scrollbar{width:9px}
+.app .side::-webkit-scrollbar-thumb{background:#D5CCBB;border-radius:999px;border:2px solid var(--panel)}
+.app .side::-webkit-scrollbar-track{background:transparent}
+.app .side-head{padding:0 8px}
+.app .side-cap{font-size:12px;font-weight:600;color:var(--ink-3);letter-spacing:.02em}
+.app .side-total{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+.app .side-num{font-size:32px;line-height:1.2;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.app .side-unit{font-size:13px;color:var(--ink-2)}
+.app .side-sec{font-size:12px;font-weight:600;color:var(--ink-3);margin:16px 8px 6px;letter-spacing:.02em}
+.app .side-sec-row{display:flex;align-items:center;justify-content:space-between}
+.app .auto-tag{font-size:12px;font-weight:600;line-height:1.4;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:1px 8px;letter-spacing:0}
+.app .filters{display:flex;flex-direction:column;gap:1px}
+.app .fbtn{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:34px;padding:0 8px 0 10px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);font-size:13.5px;cursor:pointer;transition:background .14s,color .14s;text-align:left}
+.app .fbtn:hover{background:#F2EEE4;color:var(--ink)}
+.app .fbtn.on{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.app .fbtn.on::before{content:"";position:absolute;left:0;top:9px;width:3px;height:16px;border-radius:2px;background:var(--primary)}
+.app .fbtn:focus-visible{outline:2px solid var(--primary);outline-offset:-1px}
+.app .fcount{font-size:12px;line-height:20px;min-width:24px;text-align:center;padding:0 7px;border-radius:999px;background:#ECE8DD;color:var(--ink-2);font-variant-numeric:tabular-nums;font-weight:500}
+.app .fbtn.on .fcount{background:#FFFFFF;color:var(--primary);font-weight:600}
+
+/* 侧栏内联明细：点击归属后全量展开 */
+.app .breakdown{margin:8px 0 2px;background:#F1ECE1;border:1px solid #E3DCCC;border-radius:12px;padding:9px 4px 5px}
+.app .bd-title{font-size:12px;font-weight:600;color:var(--ink-2);padding:0 5px;line-height:1.5}
+.app .bd-cap{font-size:12px;color:var(--ink-3);padding:1px 5px 5px;line-height:1.45}
+.app .bd-sub{display:flex;align-items:center;padding:5px 4px 1px;font-size:12px;color:var(--ink-3)}
+.app .bd-sub .cols{display:flex;margin-left:auto}
+.app .bd-sub .cy{width:30px;text-align:center}
+.app .bd-sub .cn{width:42px;text-align:center}
+.app .bd-row{display:flex;align-items:center;gap:6px;width:100%;height:30px;padding:0 4px;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:12.5px;line-height:1.2;text-align:left;cursor:pointer;transition:background .12s}
+.app .bd-row:hover{background:#E8E2D4}
+.app .bd-row:focus-visible{outline:2px solid var(--primary);outline-offset:-1px}
+.app .bd-row.on{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.app .bd-row.on:hover{background:#DEE7FB}
+.app .bd-row:disabled{cursor:default;color:var(--ink-3)}
+.app .bd-row:disabled:hover{background:transparent}
+.app .bd-row .hdot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.app .bd-row:disabled .hdot{opacity:.38}
+.app .bd-row .bname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .bd-row .bcount{font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink-2);font-weight:500;min-width:18px;text-align:right}
+.app .bd-row.on .bcount,.app .bd-row.on .cy,.app .bd-row.on .cn{color:var(--primary);font-weight:600}
+.app .bd-row:disabled .bcount,.app .bd-row:disabled .cy{color:var(--ink-3);font-weight:400}
+.app .bd-row .cy{width:30px;text-align:center;font-size:12px;font-weight:600;color:var(--success);font-variant-numeric:tabular-nums}
+.app .bd-row .cn{width:42px;text-align:center;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.app .bd-row:disabled .cn{color:var(--ink-3)}
+
+.app .cats{display:flex;flex-direction:column;gap:1px;padding-bottom:4px}
+.app .cbtn{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:30px;padding:0 8px 0 10px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);font-size:13px;cursor:pointer;text-align:left;transition:background .14s,color .14s}
+.app .cbtn:hover{background:#F2EEE4;color:var(--ink)}
+.app .cbtn:focus-visible{outline:2px solid var(--primary);outline-offset:-1px}
+.app .cbtn.on{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.app .cbtn.on::before{content:"";position:absolute;left:0;top:8px;width:3px;height:14px;border-radius:2px;background:var(--primary)}
+.app .cbtn .ccount{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;font-weight:500;min-width:18px;text-align:right}
+.app .cbtn.on .ccount{color:var(--primary);font-weight:600}
+.app .cbtn.zero{color:var(--ink-3)}
+.app .cbtn.zero .ccount{opacity:.75}
+
+/* 中部 */
+.app .center{flex:1;min-width:0;background:var(--paper);display:flex;flex-direction:column;min-height:0}
+.app .toolbar{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:16px 20px 12px}
+.app .searchbox{position:relative;flex:1 1 auto;max-width:380px}
+.app .searchbox .si{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
+.app .search{width:100%;height:42px;border:1px solid var(--field);border-radius:12px;background:#FFFFFF;padding:0 42px 0 38px;font-family:inherit;font-size:13.5px;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
+.app .search::-webkit-search-cancel-button,.app .search::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+.app .search::placeholder{color:var(--ink-3);opacity:1}
+.app .search:hover{border-color:#7E745F}
+.app .search:focus{border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-ring);background:#FFFFFF}
+.app .sclear{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--ink-3);cursor:pointer;display:none;place-items:center;transition:background .12s,color .12s}
+.app .searchbox.has .sclear{display:grid}
+.app .sclear:hover{background:#F1EDE4;color:var(--ink)}
+.app .sclear:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.app .count{margin-left:auto;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* 已筛选条件条（可逐个移除，侧栏收起时仍可撤销） */
+.app .fbar{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 20px 12px}
+.app .fbar-label{font-size:12px;color:var(--ink-3)}
+.app .fchip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 7px 0 11px;border-radius:999px;border:1px solid #C9D6F5;background:var(--primary-soft);color:#2349A6;font-size:12.5px;font-weight:500;cursor:pointer;line-height:1;transition:background .12s}
+.app .fchip:hover{background:#DEE7FB}
+.app .fchip:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.app .fchip svg{opacity:.78}
+.app .flink{height:28px;padding:0 8px;border:0;background:transparent;color:var(--ink-2);font-size:12.5px;cursor:pointer;border-radius:8px;text-decoration:underline;text-underline-offset:3px}
+.app .flink:hover{color:var(--ink);background:#EFEBE1}
+.app .flink:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+
+/* 卡片网格：auto-fill，随侧栏 / 详情开合在 2–4 列之间自适应 */
+.app .grid{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;align-content:start;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#D5CCBB transparent}
+.app .grid::-webkit-scrollbar{width:11px}
+.app .grid::-webkit-scrollbar-thumb{background:#D5CCBB;border-radius:999px;border:3px solid var(--paper)}
+.app .grid::-webkit-scrollbar-thumb:hover{background:#BCB19C}
+.app .grid::-webkit-scrollbar-track{background:transparent}
+
+.app .card{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:15px 16px 14px;cursor:pointer;box-shadow:var(--shadow-card);transition:transform .16s var(--ease),box-shadow .16s var(--ease),border-color .16s var(--ease);color:inherit;min-height:168px}
+.app .card:hover{transform:translateY(-2px);box-shadow:var(--shadow-card-h);border-color:#D5CCBA}
+.app .card:focus-visible{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring),var(--shadow-card-h)}
+.app .card.sel{border-color:var(--primary);box-shadow:0 0 0 3px rgba(43,88,195,.16),var(--shadow-card)}
+.app .card-top{display:flex;align-items:center;justify-content:flex-start;gap:8px;flex:0 0 auto;min-height:24px}
+.app .chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+.app .chip .cdot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.app .chip svg{flex:0 0 auto}
+.app .chip-prov.prov-shared{background:#E9E4D8;color:#3B362D}
+.app .chip-prov.prov-inst{background:#EBF0FC;color:#2B59C3}
+.app .chip-cat{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:#FFFFFF;border:1px solid var(--line-2);color:var(--ink-2);font-size:12px;font-weight:500;line-height:1;white-space:nowrap}
+.app .chip-cat.unc{border-style:dashed;color:var(--ink-3)}
+.app .cname{font-size:16px;font-weight:600;line-height:1.35;color:var(--ink);margin-top:11px;word-break:break-word;letter-spacing:-.1px;flex:0 0 auto}
+.app .cdesc{flex:0 0 auto;font-size:14px;line-height:1.6;color:var(--ink-2);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.app .cmeta{margin-top:auto;flex:0 0 auto;padding-top:12px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}
+.app .cmeta .nums{overflow:hidden;text-overflow:ellipsis}
+
+.app .empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:66px 24px 40px}
+.app .empty-ico{width:60px;height:60px;border-radius:50%;background:#ECE7DB;color:var(--ink-3);display:grid;place-items:center}
+.app .empty h3{font-size:16px;font-weight:600;color:var(--ink);margin-top:16px}
+.app .empty p{font-size:13.5px;color:var(--ink-2);margin-top:4px}
+.app .empty .btn{margin-top:18px;padding:0 18px;flex:none}
+
+/* 详情面板：可关闭；关闭后网格自动增列，点卡片重新打开 */
+.app .detail{width:348px;flex:0 0 348px;padding:12px 16px 16px 0;display:flex;min-height:0}
+.app.detail-closed .detail{display:none}
+.app .detail-card{position:relative;flex:1;min-width:0;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-card);padding:20px 14px 18px 20px;display:flex;flex-direction:column}
+.app .dclose{position:absolute;top:11px;right:10px;width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--ink-3);display:grid;place-items:center;cursor:pointer;z-index:2;transition:background .12s,color .12s}
+.app .dclose:hover{background:#F1EDE4;color:var(--ink)}
+.app .dclose:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.app .dscroll{flex:1;min-height:0;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:#D5CCBB transparent}
+.app .dscroll::-webkit-scrollbar{width:9px}
+.app .dscroll::-webkit-scrollbar-thumb{background:#D5CCBB;border-radius:999px;border:2px solid #FFFFFF}
+.app .dtop{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;padding-right:32px;min-height:24px}
+.app .dtitle{font-size:20px;font-weight:600;line-height:1.3;color:var(--ink);margin-top:10px;word-break:break-word;letter-spacing:-.2px}
+.app .ddesc{font-size:14px;line-height:1.55;color:var(--ink-2);margin-top:5px}
+.app .dhr{height:1px;background:var(--line);border:0;margin:12px 0 0}
+
+.app .dsec{margin-top:11px}
+.app .dsec-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.app .dsec-t{font-size:12px;font-weight:600;color:var(--ink-3);letter-spacing:.02em}
+.app .dsec-n{margin-left:auto;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.app .invocations{display:flex;flex-direction:column;gap:8px}
+.app .inv-row{border:1px solid var(--line);border-radius:11px;padding:9px 10px;background:#FCFAF6}
+.app .inv-head{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.app .inv-kind{margin-left:auto;font-size:12px;color:var(--ink-3)}
+.app .inv-cmd{display:flex;align-items:center;gap:8px;background:#FFFFFF;border:1px solid #E2DBCE;border-radius:8px;padding:5px 5px 5px 9px;min-width:0}
+.app .inv-cmd code{flex:1;min-width:0;font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:12.5px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.app .copy-btn{flex:0 0 auto;height:30px;min-width:58px;padding:0 9px;border:1px solid #C9D6F5;border-radius:8px;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.app .copy-btn:hover{background:#DEE7FB}
+.app .copy-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.app .copy-btn.copied{border-color:#BFE0CD;background:var(--success-soft);color:var(--success)}
+.app .tech{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.app .tech summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:32px;color:var(--ink-2);font-size:12.5px;font-weight:600;border-radius:8px}
+.app .tech summary::-webkit-details-marker{display:none}
+.app .tech summary::before{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .15s var(--ease);margin-left:3px}
+.app .tech[open] summary::before{transform:rotate(45deg)}
+.app .tech summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.app .tech-hint{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink-3)}
+.app .tech-body{padding-top:7px}
+.app .tech-files-label{margin-top:9px}
+.app .hmatrix{display:flex;flex-wrap:wrap;gap:6px}
+.app .hp{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+.app .hp svg{flex:0 0 auto}
+.app .hp.no{background:#F1EDE4;color:var(--ink-3);font-weight:500}
+.app .basis{margin-top:6px;font-size:12px;line-height:1.5;color:var(--ink-3);overflow-wrap:anywhere}
+.app .basis b{font-weight:600;color:var(--ink-2)}
+
+.app .plabel{font-size:12px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;margin-bottom:5px}
+.app .dmeta{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-3);font-variant-numeric:tabular-nums;margin-bottom:7px}
+.app .pathbox{background:#F6F3EC;border-radius:10px;padding:7px 10px;font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:12px;line-height:1.55;color:var(--ink-2);word-break:normal;overflow-wrap:anywhere}
+.app .files{display:flex;flex-wrap:wrap;gap:6px}
+.app .file{display:inline-flex;align-items:center;gap:6px;background:#F6F3EC;border-radius:8px;padding:5px 9px;font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:12px;line-height:1.3;color:var(--ink-2)}
+.app .file svg{color:var(--ink-3)}
+
+.app .dempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 14px}
+.app .dempty h3{font-size:15px;font-weight:600;color:var(--ink);margin-top:12px}
+.app .dempty p{font-size:13px;color:var(--ink-2);margin-top:4px}
+
+.app .dactions{flex:0 0 auto;padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.app .drow{display:flex;gap:8px;align-items:center}
+.app .btn{height:42px;border-radius:12px;border:0;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,border-color .15s,box-shadow .15s,transform .06s;white-space:nowrap}
+.app .btn:active{transform:translateY(1px)}
+.app .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.app .btn-primary{width:100%;background:var(--primary);color:#FFFFFF;box-shadow:0 1px 2px rgba(30,50,120,.25)}
+.app .btn-primary:hover{background:var(--primary-h)}
+.app .btn-secondary{flex:1;background:#FFFFFF;color:var(--ink);border:1px solid #C9C0AF;font-weight:500}
+.app .btn-secondary:hover{background:#FAF8F2;border-color:var(--field)}
+.app .btn-quiet-danger{flex:1;background:transparent;color:var(--danger);font-size:13.5px;height:40px}
+.app .btn-quiet-danger:hover{background:var(--danger-soft)}
+.app .protected{display:flex;align-items:flex-start;gap:10px;background:#F4F1E9;border-radius:12px;padding:12px 13px;color:var(--ink-2);font-size:13px;line-height:1.55}
+.app .protected svg{flex:0 0 auto;color:var(--ink-3);margin-top:2px}
+.app .protected strong{display:block;color:var(--ink);font-weight:600;font-size:13.5px}
+.app .protected span{display:block;margin-top:1px}
+
+/* 弹窗 */
+.app .modal-bg{position:absolute;inset:0;background:rgba(30,27,22,.46);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:20;opacity:0;pointer-events:none;transition:opacity .18s ease}
+.app .modal-bg.on{opacity:1;pointer-events:auto}
+.app .modal{width:440px;background:#FFFFFF;border-radius:var(--r-modal);padding:24px;box-shadow:0 30px 80px rgba(30,24,12,.30);transform:translateY(8px) scale(.985);transition:transform .18s var(--ease)}
+.app .modal-bg.on .modal{transform:none}
+.app .modal-ico{width:46px;height:46px;border-radius:50%;background:var(--danger-soft);color:var(--danger);display:grid;place-items:center}
+.app .modal-ico.usage-ico{background:var(--primary-soft);color:var(--primary)}
+.app .sync-targets{display:flex;flex-direction:column;gap:7px;margin-top:14px}
+.app .sync-target{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#FCFAF6;cursor:pointer}
+.app .sync-target input{margin-top:3px;accent-color:var(--primary);width:15px;height:15px;flex:0 0 auto}
+.app .sync-target b{display:block;font-size:13.5px;font-weight:600;color:var(--ink)}
+.app .sync-target span{display:block;font-size:12px;line-height:1.5;color:var(--ink-3);margin-top:1px;overflow-wrap:anywhere}
+.app .sync-note{margin-top:12px;font-size:12.5px;line-height:1.6;color:var(--ink-3);background:#F6F3EC;border-radius:10px;padding:9px 11px}
+.app .modal h3{font-size:18px;font-weight:600;color:var(--ink);margin-top:14px}
+.app .modal p{font-size:14px;line-height:1.6;color:var(--ink-2);margin-top:6px}
+.app .modal .pathbox{margin-top:12px}
+.app .recover{display:flex;align-items:flex-start;gap:8px;margin-top:12px;background:var(--success-soft);color:var(--success);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.55}
+.app .recover svg{flex:0 0 auto;margin-top:2px}
+.app .recover b{font-weight:600}
+.app .mbtns{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.app .mbtns .btn{height:40px;padding:0 20px;flex:none}
+.app .btn-danger{background:var(--danger);color:#FFFFFF}
+.app .btn-danger:hover{background:var(--danger-h)}
+.app .btn-danger:focus-visible{outline-color:var(--danger)}
+
+/* Toast */
+.app .toast{position:absolute;left:50%;bottom:22px;transform:translate(-50%,10px);opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;gap:8px;background:#2A2620;color:#F7F4EE;padding:9px 16px 9px 12px;border-radius:999px;font-size:13.5px;box-shadow:0 10px 30px rgba(30,24,12,.28);transition:opacity .2s ease,transform .2s var(--ease);white-space:nowrap}
+.app .toast.on{opacity:1;transform:translate(-50%,0)}
+.app .toast svg{color:#86D9AE}
+
+/* ============ 规范页（文档外壳） ============ */
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.scard{background:#FFFDF9;border:1px solid #E2DCCC;border-radius:18px;padding:22px 24px;min-width:0}
+.scard.full{grid-column:1/-1}
+.scard h2{font-size:16px;font-weight:700;color:#1E1B16;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scard .sd{font-size:13px;color:#6F6657;margin:4px 0 16px;line-height:1.6}
+.badge-n{font-size:11.5px;font-weight:600;color:#2349A6;background:var(--primary-soft);border-radius:999px;padding:2px 9px}
+.cmp{width:100%;border-collapse:collapse;font-size:13.5px}
+.cmp th{text-align:left;font-size:12px;font-weight:600;color:#6F6657;padding:0 10px 8px;border-bottom:1px solid #DDD6C7}
+.cmp td{padding:10px;border-bottom:1px solid #EFEAE0;vertical-align:top;line-height:1.6}
+.cmp tr:last-child td{border-bottom:0}
+.cmp td:first-child{font-weight:600;color:#1E1B16;white-space:nowrap}
+.cmp td.old{color:#6F6657}
+.cmp td.new{color:#1E1B16}
+.cmp td.new b{color:#2349A6;font-weight:600}
+.cmp code,.mono{font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:12.5px;color:#2349A6;background:#EBF0FC;border-radius:5px;padding:1px 5px}
+.v3grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.v3card{background:#F6F3EC;border-radius:14px;padding:14px 16px}
+.v3card b{display:block;font-size:14px;color:#1E1B16}
+.v3card span{display:block;font-size:13px;color:#5C5549;line-height:1.6;margin-top:4px}
+.v3card .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:#2B59C3;color:#FFFFFF;font-size:12px;font-weight:700;margin-right:6px;vertical-align:1px}
+.hues{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.hue{border:1px solid #E7E2D6;border-radius:12px;padding:12px;background:#FFFFFF;min-width:0}
+.hchip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px 0 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1}
+.hdot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.hue-n{font-size:12.5px;font-weight:600;color:#1E1B16;margin-top:10px}
+.hue-p{font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:11px;color:#6F6657;margin-top:2px;line-height:1.55}
+.hue-cr{font-size:11.5px;font-weight:600;color:var(--success);margin-top:4px}
+.hue-s{font-size:12px;color:#5C5549;margin-top:6px;line-height:1.55}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.fstep{background:#F6F3EC;border-radius:12px;padding:11px 13px;font-size:12.5px;color:#5C5549;line-height:1.55}
+.fstep b{display:block;color:#1E1B16;font-size:12.5px;margin-bottom:2px}
+.tax{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
+.taxrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #F1ECE2;font-size:13px;color:#2B2620}
+.taxrow .tc{margin-left:auto;font-variant-numeric:tabular-nums;color:#5C5549;font-weight:600}
+.taxrow .tid{font-family:"Cascadia Mono","Cascadia Code",Consolas,monospace;font-size:11.5px;color:#6F6657}
+.taxrow.unc{color:#6F6657}
+.callout{background:#F6F3EC;border-radius:12px;padding:12px 14px;font-size:13px;color:#3B362D;line-height:1.65;margin-top:14px}
+.callout b{color:#1E1B16}
+.ticks{list-style:none}
+.ticks li{position:relative;padding:6px 0 6px 26px;font-size:13.5px;color:#3B362D;line-height:1.6;border-bottom:1px solid #F1ECE2}
+.ticks li:last-child{border-bottom:0}
+.ticks li::before{content:"";position:absolute;left:2px;top:11px;width:14px;height:14px;border-radius:50%;background:#E6F4EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.3l2.1 2.1L10 5.2' fill='none' stroke='%231F7A52' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px 14px no-repeat}
+.ticks li b{color:#1E1B16;font-weight:600}
+.delta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}
+.delta div{padding:8px 0;border-bottom:1px solid #F1ECE2;font-size:13.5px;color:#3B362D;line-height:1.6}
+.delta b{color:#1E1B16;font-weight:600;display:block}
+.note-sm{font-size:12.5px;color:#6F6657;margin-top:14px;line-height:1.6}
+.pill-demo{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+@media (max-width:960px){
+  .spec{grid-template-columns:1fr}
+  .hues{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .delta{grid-template-columns:1fr}
+  .v3grid,.flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  .window *,.stage *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div style="background:#3b362d;color:#f5f0e6;padding:10px 16px;font:14px/1.6 sans-serif;text-align:center">P1 目标原型 v4（当前最新）：归属、能力分类与调用方式的设计输入，P0 先做减法与交付基线、本页界面在 P1 实现。页内评审说明面板不是产品界面。示例数据，非真实扫描结果。</div>
+
+<div class="wrap">
+  <header class="doc-head">
+    <div>
+      <div class="kicker">界面评审 · 改版提案 v4</div>
+      <h1>Skill Manager <em>归属透出 · 调用方式 · 详情信息分层</em></h1>
+      <div class="sub">视觉语言沿用 v2 / v3。本轮聚焦详情页：移出分类引擎诊断信息，把路径与文件清单收进「技术信息」，补上每个可用工具的一键复制调用方式，并把「同步」解释为本地复制。规则与自检见 <span class="mono">UI-REVIEW-v4.md</span>。</div>
+    </div>
+    <div class="doc-meta">
+      <span class="tag accent">改版提案 v4</span>
+      <span class="tag">14 个示例技能 × 5 个 harness</span>
+      <span class="tag">WCAG AA 已核算</span>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-v="v1" role="tab" aria-selected="true">改版后界面</button>
+    <button class="tab" data-v="v2" role="tab" aria-selected="false">设计规则 · 本轮变更</button>
+  </div>
+
+  <!-- ================= 视图 1：应用界面 ================= -->
+  <div class="view on" id="v1">
+    <div class="lead"><b>本轮三条：</b>① 详情页只保留用户做决定所需的信息，分类置信度与判定依据移出产品界面，路径、文件与来源说明收进「技术信息」；② 把含义不清的「同步」改为「同步到其他工具…」，并明确它是本地复制，不是下载或云同步；③ 每个可用工具都给出可直接复制的调用方式。</div>
+
+    <div class="stage" id="stage">
+      <div id="win-wrap">
+        <div class="window app" id="window">
+          <!-- 标题栏 -->
+          <div class="titlebar">
+            <button class="tb-toggle" id="sideToggle" type="button" aria-expanded="true" aria-controls="sidebar" aria-label="收起侧栏" title="收起侧栏"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.5" width="12.4" height="11" rx="2.2"/><path d="M6 2.5v11"/></svg></button>
+            <div class="brand-mark" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 1.8 13.8 4.8 8 7.8 2.2 4.8 8 1.8Z" fill="#fff"/><path d="M2.2 8 8 11l5.8-3" stroke="#fff" stroke-opacity=".72" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.2 11.1 8 14.1l5.8-3" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <span class="brand-name">Skill Manager</span>
+            <span class="brand-ver">v2.0.0</span>
+            <div class="tb-space"></div>
+            <button class="tb-ctl" type="button" aria-label="最小化" tabindex="-1"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 6h8"/></svg></button>
+            <button class="tb-ctl" type="button" aria-label="最大化" tabindex="-1"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2"/></svg></button>
+            <button class="tb-ctl close" type="button" aria-label="关闭" tabindex="-1"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.6 2.6l6.8 6.8M9.4 2.6 2.6 9.4"/></svg></button>
+          </div>
+
+          <div class="body">
+            <!-- 侧栏 -->
+            <aside class="sidebar" id="sidebar" aria-label="技能库导航">
+              <div class="side">
+                <div class="side-head">
+                  <div class="side-cap">技能库</div>
+                  <div class="side-total"><span class="side-num" id="sideNum">14</span><span class="side-unit">个技能</span></div>
+                </div>
+                <div class="side-sec">归属</div>
+                <nav class="filters" id="filters" aria-label="按归属筛选"></nav>
+                <div class="breakdown" id="breakdown" hidden></div>
+                <div class="side-sec">能力分类</div>
+                <nav class="cats" id="cats" aria-label="按能力分类筛选"></nav>
+              </div>
+            </aside>
+
+            <!-- 中部 -->
+            <section class="center">
+              <div class="toolbar">
+                <div class="searchbox" id="searchbox">
+                  <span class="si" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M10.7 10.7 13.8 13.8"/></svg></span>
+                  <input class="search" id="search" type="search" placeholder="搜索技能名称或描述" aria-label="搜索技能" autocomplete="off">
+                  <button class="sclear" id="sClear" type="button" aria-label="清空搜索" title="清空搜索（Esc）"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.6 2.6l6.8 6.8M9.4 2.6 2.6 9.4"/></svg></button>
+                </div>
+                <span class="count" id="count" aria-live="polite">显示 14 / 共 14 个</span>
+              </div>
+              <div class="fbar" id="fbar" hidden></div>
+              <div class="grid" id="grid" aria-label="技能列表"></div>
+            </section>
+
+            <!-- 详情 -->
+            <aside class="detail" aria-label="技能详情">
+              <div class="detail-card">
+                <button class="dclose" id="dClose" type="button" aria-label="关闭详情" title="关闭详情"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.6 2.6l6.8 6.8M9.4 2.6 2.6 9.4"/></svg></button>
+                <div class="dscroll" id="dScroll">
+                  <div class="dtop" id="dTop"></div>
+                  <h2 class="dtitle" id="dName">-</h2>
+                  <p class="ddesc" id="dDesc"></p>
+                  <hr class="dhr">
+                  <div class="dsec">
+                    <div class="dsec-h"><span class="dsec-t">能在哪些工具里用</span><span class="dsec-n" id="dHnote"></span></div>
+                    <div class="hmatrix" id="dHarness"></div>
+                  </div>
+                  <div class="dsec">
+                    <div class="dsec-h"><span class="dsec-t">调用方式</span><span class="dsec-n">复制后粘贴到对应工具</span></div>
+                    <div class="invocations" id="dInvocations"></div>
+                  </div>
+                  <details class="tech" id="dTech">
+                    <summary><span>技术信息</span><span class="tech-hint">版本、位置、文件与来源说明</span></summary>
+                    <div class="tech-body">
+                      <div class="dmeta" id="dMeta"></div>
+                      <div class="plabel">位置</div>
+                      <div class="pathbox" id="dPath"></div>
+                      <div class="plabel tech-files-label">包含文件</div>
+                      <div class="files" id="dFiles"></div>
+                      <div class="basis" id="dBasis"></div>
+                    </div>
+                  </details>
+                </div>
+                <div class="dactions" id="dBtns"></div>
+                <div class="dempty" id="dEmpty" hidden>
+                  <div class="empty-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/><path d="M8.2 10.6h4.8" stroke-opacity=".55"/></svg></div>
+                  <h3>没有可查看的技能</h3>
+                  <p>调整搜索或筛选后再试。</p>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- 同步到其他工具：说明语义并选择目标 -->
+          <div class="modal-bg" id="usageModalBg" role="dialog" aria-modal="true" aria-labelledby="uTitle">
+            <div class="modal usage-modal">
+              <div class="modal-ico usage-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="3" width="5" height="10" rx="1.4"/><rect x="9.2" y="3" width="5" height="10" rx="1.4"/><path d="M6.8 8h2.4"/></svg></div>
+              <h3 id="uTitle">让更多工具能用这个技能</h3>
+              <p>同步是把技能<b>复制</b>到其他工具的本地技能目录。不会下载、上传，也不会移动原文件。</p>
+              <div class="sync-targets" id="uTargets"></div>
+              <div class="sync-note">原技能以后更新时，需要再次同步。目标目录已有同名技能时，会被替换，请确认后再继续。</div>
+              <div class="mbtns">
+                <button class="btn btn-secondary" id="uCancel" type="button">取消</button>
+                <button class="btn btn-primary" id="uOk" type="button">创建副本</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 移至回收站确认 -->
+          <div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+            <div class="modal">
+              <div class="modal-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.2h11M5.8 4.2V3c0-.6.4-1 1-1h2.4c.6 0 1 .4 1 1v1.2M4 4.2l.6 8.3c0 .8.7 1.5 1.5 1.5h3.8c.8 0 1.5-.7 1.5-1.5l.6-8.3M6.7 7v4.2M9.3 7v4.2"/></svg></div>
+              <h3 id="mTitle">移至回收站？</h3>
+              <p>这个技能会从当前文件夹移到回收站备份，之后可以随时恢复。</p>
+              <div class="pathbox" id="mPath"></div>
+              <div class="recover"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.4l3.2 3.2L13 4.8"/></svg><span><b>可恢复：</b>备份保存在 <span style="font-family:Consolas,monospace;font-size:12px">~/.skill_manager/trash/</span>，并记入恢复清单。</span></div>
+              <div class="mbtns">
+                <button class="btn btn-secondary" id="mCancel" type="button">取消</button>
+                <button class="btn btn-danger" id="mOk" type="button">移至回收站</button>
+              </div>
+            </div>
+          </div>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="annot">
+      <span class="annot-label">原型标注 · 不属于产品界面</span>
+      <span class="annot-chip ok">C1 已锁定：无下载 / 市场 / 刷新入口</span>
+      <span class="annot-chip ok">v4 已启用：详情信息分层 · 调用方式一键复制 · 同步语义澄清</span>
+      <span class="annot-chip">示例数据：用于演示交互，不代表各 harness 真实内置清单</span>
+      <span class="annot-chip dash">P1 预留位 · 本版未启用：手动更正分类（P1-6）、手动刷新（P1-9）</span>
+    </div>
+  </div>
+
+  <!-- ================= 视图 2：本轮变更与规则 ================= -->
+  <div class="view" id="v2">
+    <div class="spec">
+      <div class="scard full">
+        <h2>本轮改了什么 <span class="badge-n">v3 → v4</span></h2>
+        <div class="sd">v3 解决了归属与筛选；v4 把详情页从「工程报告」改回「用户操作台」：先回答能不能用、怎么用，再按需展开技术细节。</div>
+        <div class="v3grid">
+          <div class="v3card"><b><span class="n">1</span>侧栏可收起</b><span>标题栏最左的侧栏按钮可收起 / 展开，收起后网格自动从 2 列变 3 列，展开恢复 2 列；状态记忆；筛选条件在工具栏留 chip，收起后也能撤销。</span></div>
+          <div class="v3card"><b><span class="n">2</span>归属重定义</b><span>「通用 / 专属」改为「共用 / harness 自带 / 我安装的」。点任一项，侧栏原地展开全部 5 个 harness 的明细；卡片只透出要点。</span></div>
+          <div class="v3card"><b><span class="n">3</span>谁能用、谁不能用</b><span>卡片写明「仅 X 可用 / X、Y 可用 / N 个 harness 共用 / X 自带」；详情给 5 个 harness 的 ✓/✗ 矩阵；我安装的在侧栏按「能用 / 不能用」双列全量展示。</span></div>
+          <div class="v3card"><b><span class="n">4</span>详情信息分层</b><span>分类只保留一个标签；置信度、命中依据、路径、文件清单与来源说明收进默认折叠的「技术信息」。详情主区只保留用户决策与操作所需内容。</span></div>
+          <div class="v3card"><b><span class="n">5</span>调用方式可复制</b><span>每个可用工具单独给一条调用方式：Claude Code / Cursor / MiMoCode 用斜杠命令，Codex 用 <code>$技能名</code>，Gemini CLI 用自然语言点名；每条都可一键复制并显示成功反馈。</span></div>
+          <div class="v3card"><b><span class="n">6</span>同步说人话</b><span>「同步」改为「同步到其他工具…」。弹窗明确：这是把技能复制到目标工具的本地目录，不下载、不上传、不移动原文件；更新后需要再次同步。</span></div>
+        </div>
+      </div>
+
+      <div class="scard full">
+        <h2>归属模型：旧定义错在哪，新定义怎么判</h2>
+        <div class="sd">旧版 <span class="mono">_classify_skill()</span> 用 frontmatter 的 <span class="mono">platforms</span> 数量猜：<span class="mono">builtin</span> 且平台 ≤2 算 <span class="mono">native</span>，否则 <span class="mono">cross_platform</span>；其余一律 <span class="mono">installed</span>。它回答的是「声明支持几个平台」，不是「实际能被谁调用」，所以「通用 / 专属」名不副实。</div>
+        <table class="cmp">
+          <tr><th style="width:14%">归属</th><th style="width:34%">判定规则（由路径与 registry 推导，不靠猜）</th><th style="width:24%">卡片透出（适当）</th><th style="width:28%">侧栏点击后全量展示</th></tr>
+          <tr><td>共用</td><td class="new">位于<b>共享根目录</b>（如 <code>~/.agents/skills</code>），被 ≥2 个 harness 声明读取；链接 / 副本同样计入 <code>callable_by</code></td><td class="new">「<b>4 个 harness 共用</b>」</td><td class="new">列出全部 5 个 harness 及各自可调用的共用技能数；0 个的置灰；点一行只看它能调用的</td></tr>
+          <tr><td>harness 自带</td><td class="new">由某个 harness 随安装包分发（registry 标记 owner，只读）；<code>callable_by</code> 只有该 harness</td><td class="new">「<b>MiMoCode 自带</b>」</td><td class="new">列出全部 5 个 harness：谁自带几个，其余置灰为 0；只读说明</td></tr>
+          <tr><td>我安装的</td><td class="new">位于某个 harness 的<b>用户技能目录</b>；初始只有该 harness 能调用，经同步 / 注册后可被更多 harness 调用</td><td class="new">「<b>仅 Claude Code 可用</b>」或「<b>Claude Code、Cursor 可用</b>」</td><td class="new">列出全部 5 个 harness 的「能用 / 不能用」技能数；点一行只看它能用的</td></tr>
+        </table>
+        <div class="callout"><b>互斥且穷尽：</b>先看是否自带（owner）→ 再看是否共享根目录 → 否则归「我安装的」。与「可被几个 harness 调用」正交：我安装的技能同步到第二个 harness 后仍属于「我安装的」，只是卡片会写「Claude Code、Cursor 可用」，不再被迫改口径。</div>
+      </div>
+
+      <div class="scard full">
+        <h2>五个 harness 的身份色与示例分布 <span class="badge-n">与 v2 来源色同一套低饱和思路</span></h2>
+        <div class="sd">颜色只用于识别 harness，不表示归属类型；是否可用同时用 ✓ / ✗ 图标与文字表达，不靠颜色单独表意。</div>
+        <div class="hues">
+          <div class="hue"><span class="hchip" style="color:#8A5A00;background:#FBF1DC"><span class="hdot" style="background:#D08A12"></span>MiMoCode</span><div class="hue-n">MiMoCode</div><div class="hue-p">字 #8A5A00 · 底 #FBF1DC</div><div class="hue-cr">5.28:1</div><div class="hue-s">自带 4 · 共用 0 · 安装可用 0</div></div>
+          <div class="hue"><span class="hchip" style="color:#0B6B6E;background:#E2F3F2"><span class="hdot" style="background:#12888B"></span>Claude Code</span><div class="hue-n">Claude Code</div><div class="hue-p">字 #0B6B6E · 底 #E2F3F2</div><div class="hue-cr">5.49:1</div><div class="hue-s">共用 3 · 安装可用 3</div></div>
+          <div class="hue"><span class="hchip" style="color:#6D3FA8;background:#F3ECFA"><span class="hdot" style="background:#7B4DB8"></span>Cursor</span><div class="hue-n">Cursor</div><div class="hue-p">字 #6D3FA8 · 底 #F3ECFA</div><div class="hue-cr">6.22:1</div><div class="hue-s">共用 4 · 安装可用 2</div></div>
+          <div class="hue"><span class="hchip" style="color:#2E6B3E;background:#E7F3E9"><span class="hdot" style="background:#3D8C52"></span>Codex</span><div class="hue-n">Codex</div><div class="hue-p">字 #2E6B3E · 底 #E7F3E9</div><div class="hue-cr">5.59:1</div><div class="hue-s">共用 3 · 安装可用 1</div></div>
+          <div class="hue"><span class="hchip" style="color:#2349A6;background:#E8EEFB"><span class="hdot" style="background:#2B59C3"></span>Gemini CLI</span><div class="hue-n">Gemini CLI</div><div class="hue-p">字 #2349A6 · 底 #E8EEFB</div><div class="hue-cr">7.01:1</div><div class="hue-s">共用 2 · 安装可用 1</div></div>
+        </div>
+        <div class="callout"><b>示例数据：</b>14 个技能 = 共用 4（lark-base / frontend-design / copywriting / code-review）+ harness 自带 4（MiMoCode 的 deep-research / pptx / docx / compose-orchestrator）+ 我安装的 6（playwright-cli、my-weekly-report、skill-audit、lark-calendar、python-encoding-fix、meeting-notes）。其中 my-weekly-report 已同步到 Cursor，所以它是「我安装的」但「Claude Code、Cursor 可用」。示例只用于演示交互，不代表各 harness 真实内置清单。</div>
+      </div>
+
+      <div class="scard full">
+        <h2>自动分类：怎么判、判不准怎么办 <span class="badge-n">样例 14 个 · 未分类 1 个</span></h2>
+        <div class="sd">归类只读 <span class="mono">SKILL.md</span> 的 frontmatter 与名称 / 描述，不改技能文件；侧栏「能力分类」与搜索结果、当前归属叠加生效。</div>
+        <div class="flow">
+          <div class="fstep"><b>① 声明优先</b>frontmatter 里显式写了 <span class="mono">category</span> / <span class="mono">tags</span> 且命中 taxonomy，直接采用。</div>
+          <div class="fstep"><b>② 规则打分</b>名称与描述命中各能力域的关键词，得到候选域与置信度 0–1。</div>
+          <div class="fstep"><b>③ 阈值把关</b>最高置信度 ≥ 0.60 才归类；低于阈值不硬塞，落「未分类」。</div>
+          <div class="fstep"><b>④ 人工兜底</b>手动更正（P1-6）只写 <span class="mono">~/.skill_manager/overrides.json</span>；本原型未启用。</div>
+        </div>
+        <div class="tax">
+          <div class="taxrow"><span>文档写作</span><span class="tid">doc_writing</span><span class="tc">2</span></div>
+          <div class="taxrow"><span>PPT 创作</span><span class="tid">presentation</span><span class="tc">1</span></div>
+          <div class="taxrow"><span>表格与数据</span><span class="tid">spreadsheet</span><span class="tc">1</span></div>
+          <div class="taxrow"><span>代码与工程</span><span class="tid">code_engineering</span><span class="tc">2</span></div>
+          <div class="taxrow"><span>设计与前端</span><span class="tid">design_frontend</span><span class="tc">1</span></div>
+          <div class="taxrow"><span>研究与检索</span><span class="tid">research</span><span class="tc">1</span></div>
+          <div class="taxrow"><span>协作与办公</span><span class="tid">collab_office</span><span class="tc">2</span></div>
+          <div class="taxrow"><span>多媒体与内容</span><span class="tid">media_content</span><span class="tc">1</span></div>
+          <div class="taxrow"><span>安全与审计</span><span class="tid">security_audit</span><span class="tc">1</span></div>
+          <div class="taxrow"><span>系统运维</span><span class="tid">ops_runtime</span><span class="tc">1</span></div>
+          <div class="taxrow unc"><span>未分类</span><span class="tid">unclassified</span><span class="tc">1</span></div>
+        </div>
+        <div class="callout"><b>为什么 compose-orchestrator 是未分类：</b>描述「Compose 模式组合编排技能，串联多技能工作流」未命中任何能力域关键词，最高置信度 0.32 &lt; 0.60。按「低置信度不强制归类」原则保留为未分类。置信度与命中依据只用于研发诊断，v4 起不再占据详情主区。</div>
+      </div>
+
+      <div class="scard full">
+        <h2>「打开 / 关闭」对称性自检 <span class="badge-n">修掉 6 处单向交互</span></h2>
+        <div class="sd">起因是侧栏只能开不能关。按同一条标准逐个过：凡是打开 / 选中的状态，必须有不依赖隐藏入口的撤销路径。</div>
+        <table class="cmp">
+          <tr><th style="width:15%">对象</th><th style="width:28%">原来的单向问题</th><th style="width:36%">现在的关闭 / 撤销路径</th><th style="width:21%">细节</th></tr>
+          <tr><td>侧栏</td><td class="old">一直展开，无收起入口；窄屏时挤占卡片区</td><td class="new">标题栏最左按钮切换收起 / 展开；<code>aria-expanded</code> + 状态记忆；收起后网格 2→3 列；<code>inert</code> 让隐藏侧栏不参与 Tab</td><td class="new">隐藏时按钮高亮为主色，提示可从这里展开</td></tr>
+          <tr><td>搜索</td><td class="old">只能逐字删除；Esc 不清空；无清除按钮</td><td class="new">输入非空即出现清除按钮；Esc 清空并保持焦点；空状态保留「清空搜索与筛选」</td><td class="new">状态即时更新，列表沿用 260ms 防抖</td></tr>
+          <tr><td>归属 / 能力筛选</td><td class="old">选中后只能回「全部」；多条件叠加后看不出选了什么；侧栏收起后无法撤销</td><td class="new">再次点击已选项即取消；工具栏出现可逐个移除的筛选 chip 与「重置筛选」；侧栏收起仍可见</td><td class="new">解除归属时联动清除 harness 子筛选</td></tr>
+          <tr><td>详情面板</td><td class="old">始终占据 348px，无法关闭；列表为空时仍显示旧技能</td><td class="new">右上角 × 关闭，点任一卡片重新打开；关闭后网格自动增列；结果为空时显示占位而不是过期技能</td><td class="new">关闭后焦点回到当前选中卡片</td></tr>
+          <tr><td>删除弹窗</td><td class="old">取消 / Esc / 点遮罩可关，但关闭后焦点丢失；Tab 可跑到背后的界面</td><td class="new">关闭后焦点回到「移至回收站…」；Tab 在「取消 / 移至回收站」之间循环</td><td class="new">保留 Esc 与遮罩关闭</td></tr>
+          <tr><td>卡片选中</td><td class="old">筛选后选中项被过滤掉，详情仍停在旧技能</td><td class="new">选中项不在结果中时自动选第一条可见项；无结果时显示详情空态</td><td class="new">点卡片重新打开详情</td></tr>
+        </table>
+      </div>
+
+      <div class="scard">
+        <h2>布局自适应：2 / 3 / 4 列</h2>
+        <div class="sd">窗口 1100×700 不变；网格改为 <span class="mono">auto-fill, minmax(220px, 1fr)</span>，由侧栏与详情的开合自然决定列数，不再写死 2 列。</div>
+        <table class="cmp">
+          <tr><th>侧栏</th><th>详情</th><th>网格宽</th><th>列数 × 每列约</th></tr>
+          <tr><td>展开 224</td><td>展开 348</td><td>475</td><td class="new"><b>2 列</b> × 232px</td></tr>
+          <tr><td>收起 0</td><td>展开 348</td><td>699</td><td class="new"><b>3 列</b> × 225px</td></tr>
+          <tr><td>展开 224</td><td>关闭 0</td><td>823</td><td class="new"><b>3 列</b> × 267px</td></tr>
+          <tr><td>收起 0</td><td>关闭 0</td><td>1047</td><td class="new"><b>4 列</b> × 253px</td></tr>
+        </table>
+        <div class="note-sm">网格宽为窗口内宽 1098px 去掉侧栏、详情、左右 20px 内边距与 11px 滚动条占位后的实际列宽（实测值，列间距 12px）。四种状态由同一条 CSS 规则得出，没有 JS 计算列数。</div>
+      </div>
+
+      <div class="scard">
+        <h2>归属 chip 与详情矩阵</h2>
+        <div class="sd">卡片只放一个归属 chip（顶部左侧）与一个能力分类描边标签（底部）。色相只用于 harness；归属类型由图标 + 文案区分。</div>
+        <div class="pill-demo" style="margin-bottom:12px">
+          <span class="hchip" style="color:#8A5A00;background:#FBF1DC"><span class="hdot"></span>MiMoCode 自带</span>
+          <span class="hchip" style="color:#3B362D;background:#E9E4D8">4 个 harness 共用</span>
+          <span class="hchip" style="color:#2B59C3;background:#EBF0FC">仅 Claude Code 可用</span>
+          <span class="hchip" style="color:#2B59C3;background:#EBF0FC">Claude Code、Cursor 可用</span>
+        </div>
+        <div class="pill-demo">
+          <span class="hchip" style="color:#0B6B6E;background:#E2F3F2">✓ Claude Code</span>
+          <span class="hchip" style="color:#6D3FA8;background:#F3ECFA">✓ Cursor</span>
+          <span class="hchip" style="color:#6F6657;background:#F1EDE4;font-weight:500">✗ MiMoCode</span>
+        </div>
+        <div class="note-sm">对比度：共用 chip 9.45:1、自带 chip 5.28:1、安装 chip 5.54:1、✗ 置灰 chip 4.84:1；五个 harness 身份色 5.28–7.01:1，全部 ≥ AA 4.5:1。</div>
+      </div>
+
+      <div class="scard full">
+        <h2>详情页：哪些直接展示，哪些收起来</h2>
+        <div class="sd">判断标准不是「技术上有没有价值」，而是「用户此刻要不要用它做决定」。工程诊断信息保留，但改为按需展开。</div>
+        <table class="cmp">
+          <tr><th style="width:22%">信息</th><th style="width:18%">v3</th><th style="width:18%">v4</th><th>理由</th></tr>
+          <tr><td>能力分类标签</td><td class="new">顶部 chip</td><td class="new">保留</td><td class="new">帮助用户识别技能用途，不解释算法</td></tr>
+          <tr><td>自动归类徽章、置信度、命中依据</td><td class="old">详情独立区块</td><td class="new">移出产品界面</td><td class="new">属于分类引擎诊断，不是用户调用技能所需信息；研发可在日志或调试页查看</td></tr>
+          <tr><td>归属依据 / 符号链接 / 同步副本</td><td class="old">详情直接展示</td><td class="new">收进「技术信息」</td><td class="new">用户先看「能用 / 不能用」；需要排障时再展开</td></tr>
+          <tr><td>版本、大小、完整路径、包含文件</td><td class="old">详情直接展示</td><td class="new">收进「技术信息」</td><td class="new">默认折叠，避免把详情页变成文件管理器</td></tr>
+          <tr><td>调用方式</td><td class="old">缺失</td><td class="new">详情主区</td><td class="new">这是用户看完详情后的下一步，必须一眼可见</td></tr>
+        </table>
+      </div>
+
+      <div class="scard full">
+        <h2>调用方式：按工具的实际入口生成，不强行统一</h2>
+        <div class="sd">只列可调用的工具；不可用工具仍在矩阵中显示 ✗，但不会生成一条必然失败的调用命令。</div>
+        <table class="cmp">
+          <tr><th style="width:20%">工具</th><th style="width:24%">复制内容示例</th><th style="width:20%">入口类型</th><th>说明</th></tr>
+          <tr><td>Claude Code</td><td><code>/playwright-cli</code></td><td class="new">斜杠命令</td><td class="new">在会话输入框直接调用技能</td></tr>
+          <tr><td>Cursor</td><td><code>/my-weekly-report</code></td><td class="new">斜杠命令</td><td class="new">编辑器与 CLI 的 Agent 输入框均可使用</td></tr>
+          <tr><td>MiMoCode</td><td><code>/deep-research</code></td><td class="new">斜杠命令</td><td class="new">TUI 中输入 <code>/</code> 也可浏览技能</td></tr>
+          <tr><td>Codex</td><td><code>$python-encoding-fix</code></td><td class="new">技能提及</td><td class="new">CLI / IDE 中输入 <code>$</code> 提及技能</td></tr>
+          <tr><td>Gemini CLI</td><td><code>请使用 meeting-notes 技能处理当前任务。</code></td><td class="new">自然语言点名</td><td class="new">Gemini CLI 的技能由模型按描述激活，不伪造不存在的 <code>/技能名</code> 入口</td></tr>
+        </table>
+      </div>
+
+      <div class="scard full">
+        <h2>「同步」到底是什么</h2>
+        <div class="sd">它不是云同步，也不是下载。现有实现是：把本地技能目录复制到另一个工具的技能目录，源目录保留。</div>
+        <div class="delta">
+          <div><b>实际动作</b>复制整个技能目录到目标工具的本地技能目录；旧实现使用临时目录 + 原子替换。</div>
+          <div><b>用户能得到什么</b>目标工具多了一个可调用副本；原技能仍保留，归属仍是「我安装的」。</div>
+          <div><b>不会发生什么</b>不访问网络、不上传、不安装新依赖、不移动源文件。</div>
+          <div><b>需要付出的代价</b>副本不会自动跟随源技能更新；源技能变化后需要再次同步。P2-4 再升级为带矩阵与回滚的注册 / 注销。</div>
+        </div>
+      </div>
+
+      <div class="scard full">
+        <h2>落地需要同步的文档</h2>
+        <div class="sd">v3 把 C2 展示层与 C3 自动分类提前做进界面原型；v4 再明确详情页信息分层、调用方式与同步语义。以下文档已于 2026-12-24 一致性修订中同步（③④ 为 P1 实施清单，实施时执行）。</div>
+        <div class="delta">
+          <div><b>① PRD-P0 §0.2 / §5（已同步）</b>P0 工程范围不变、§0.2 边界保留；本页明确为 P1 目标原型（文件名 p1 前缀），不属于 P0 验收。详情页不再展示分类置信度与命中依据已写入 ROADMAP P1-7。</div>
+          <div><b>② ROADMAP P1-5 / P1-7 / P1-11（已同步）</b>用户覆盖为分类最高优先级；详情调用方式由 registry 的 invocation_style 生成、技术信息默认折叠；新增 P1-11 侧栏收起与交互对称性（见 UI-REVIEW-v3 / v4）。</div>
+          <div><b>③ i18n 键</b>新增 bucket_shared / bucket_bundled / bucket_installed、callable_by_*、category_* 11 个能力域标签、invocation_* 与 sync_explain_*；停用 v1 的 cross_platform / native 文案键。</div>
+          <div><b>④ ui/theme.py</b>新增 5 个 harness 身份色与归属 chip 令牌；侧栏宽度仍 224，收起态宽度 0；卡片 min-height 168；新增 fbar / breakdown / hmatrix / dclose / invocations / tech / sync-targets 样式。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ---------------- 示例数据：5 个 harness × 14 个技能 ---------------- */
+  var HORDER=["mimocode","claude_code","cursor","codex","gemini_cli"];
+  var H={
+    mimocode:{label:"MiMoCode",text:"#8A5A00",bg:"#FBF1DC",dot:"#D08A12",inv:"slash",kind:"斜杠命令",target:"~/.config/mimocode/skills/"},
+    claude_code:{label:"Claude Code",text:"#0B6B6E",bg:"#E2F3F2",dot:"#12888B",inv:"slash",kind:"斜杠命令",target:"~/.claude/skills/"},
+    cursor:{label:"Cursor",text:"#6D3FA8",bg:"#F3ECFA",dot:"#7B4DB8",inv:"slash",kind:"斜杠命令",target:"~/.cursor/skills/"},
+    codex:{label:"Codex",text:"#2E6B3E",bg:"#E7F3E9",dot:"#3D8C52",inv:"mention",kind:"技能提及",target:"~/.agents/skills/"},
+    gemini_cli:{label:"Gemini CLI",text:"#2349A6",bg:"#E8EEFB",dot:"#2B59C3",inv:"natural",kind:"自然语言",target:"~/.gemini/skills/"}
+  };
+  var BUCKETS={
+    all:{label:"全部技能"},
+    shared:{label:"共用"},
+    bundled:{label:"harness 自带"},
+    installed:{label:"我安装的"}
+  };
+  var CATS=[
+    {id:"doc_writing",label:"文档写作"},
+    {id:"presentation",label:"PPT 创作"},
+    {id:"spreadsheet",label:"表格与数据"},
+    {id:"code_engineering",label:"代码与工程"},
+    {id:"design_frontend",label:"设计与前端"},
+    {id:"research",label:"研究与检索"},
+    {id:"collab_office",label:"协作与办公"},
+    {id:"media_content",label:"多媒体与内容"},
+    {id:"security_audit",label:"安全与审计"},
+    {id:"ops_runtime",label:"系统运维"},
+    {id:"unclassified",label:"未分类"}
+  ];
+  var ROOT="C:\\Users\\dev\\";
+  var SKILLS=[
+    /* ---- harness 自带：随 MiMoCode 安装包分发，只读 ---- */
+    {name:"deep-research",desc:"深度研究：并行子代理多源调研，输出带引用的研究报告",ver:"1.3.0",size:"48.2 KB",files:"SKILL.md\nreferences/\nscripts/",
+     bucket:"bundled",owner:"mimocode",callable:["mimocode"],path:ROOT+".local\\share\\mimocode\\builtin_skills\\research\\skills\\deep-research\\",
+     ev:"随 MiMoCode 安装包分发（已确认）",
+     cat:"research",conf:.96,cbasis:"名称与描述命中「深度研究 / 调研 / 研究报告」"},
+    {name:"pptx",desc:"PPT 工具：创建、编辑、读取 PowerPoint 演示文稿",ver:"1.2.1",size:"212.6 KB",files:"SKILL.md\nscripts/\nassets/",
+     bucket:"bundled",owner:"mimocode",callable:["mimocode"],path:ROOT+".local\\share\\mimocode\\builtin_skills\\office\\skills\\pptx\\",
+     ev:"随 MiMoCode 安装包分发（已确认）",
+     cat:"presentation",conf:.98,cbasis:"名称 pptx 与描述命中「PPT / 演示文稿 / 幻灯片」"},
+    {name:"docx",desc:"Word 文档：创建、编辑、读取 .docx 文件",ver:"1.1.0",size:"186.4 KB",files:"SKILL.md\nscripts/\nooxml/",
+     bucket:"bundled",owner:"mimocode",callable:["mimocode"],path:ROOT+".local\\share\\mimocode\\builtin_skills\\office\\skills\\docx\\",
+     ev:"随 MiMoCode 安装包分发（已确认）",
+     cat:"doc_writing",conf:.97,cbasis:"名称 docx 与描述命中「Word / 文档」"},
+    {name:"compose-orchestrator",desc:"Compose 模式组合编排技能，串联多技能工作流",ver:"0.9.2",size:"31.8 KB",files:"SKILL.md\nreferences/",
+     bucket:"bundled",owner:"mimocode",callable:["mimocode"],path:ROOT+".local\\share\\mimocode\\builtin_skills\\compose\\skills\\compose-orchestrator\\",
+     ev:"随 MiMoCode 安装包分发（已确认）",
+     cat:"unclassified",conf:.32,cbasis:"未命中任何能力域关键词；置信度 0.32 低于阈值 0.60，保留为未分类"},
+
+    /* ---- 共用：位于共享目录 ~/.agents/skills，被多个 harness 读取 ---- */
+    {name:"lark-base",desc:"飞书多维表格：建表、字段、记录操作",ver:"1.0.0",size:"22.4 KB",files:"SKILL.md\nreferences/",
+     bucket:"shared",callable:["claude_code","cursor","codex","gemini_cli"],path:ROOT+".agents\\skills\\lark-base\\",
+     ev:"位于共享目录 ~/.agents/skills，被 4 个 harness 同时读取（已确认）",
+     cat:"spreadsheet",conf:.93,cbasis:"描述命中「表格 / 多维表格 / 字段 / 记录」"},
+    {name:"frontend-design",desc:"前端设计：UI/UX 视觉设计指导，避免千篇一律的 AI 审美",ver:"1.0.0",size:"14.1 KB",files:"SKILL.md",
+     bucket:"shared",callable:["claude_code","cursor","gemini_cli"],path:ROOT+".agents\\skills\\frontend-design\\",
+     ev:"位于共享目录 ~/.agents/skills；Claude Code、Cursor、Gemini CLI 的技能目录内另有符号链接（已确认）",
+     cat:"design_frontend",conf:.95,cbasis:"名称与描述命中「前端 / 设计 / UI/UX」"},
+    {name:"copywriting",desc:"文案写作：营销文案、产品介绍与社媒内容的生成与润色",ver:"0.6.0",size:"9.8 KB",files:"SKILL.md\nreferences/",
+     bucket:"shared",callable:["cursor","codex"],path:ROOT+".agents\\skills\\copywriting\\",
+     ev:"位于共享目录 ~/.agents/skills，被 Cursor、Codex 2 个 harness 读取（已确认）",
+     cat:"media_content",conf:.91,cbasis:"名称与描述命中「文案 / 内容 / 润色」"},
+    {name:"code-review",desc:"代码审查：按团队规范检查变更，给出可执行的修改建议",ver:"1.1.0",size:"12.6 KB",files:"SKILL.md",
+     bucket:"shared",callable:["claude_code","cursor","codex"],path:ROOT+".agents\\skills\\code-review\\",
+     ev:"位于共享目录 ~/.agents/skills，被 Claude Code、Cursor、Codex 3 个 harness 读取（已确认）",
+     cat:"code_engineering",conf:.88,cbasis:"名称与描述命中「代码审查 / 变更 / 规范」"},
+
+    /* ---- 我安装的：位于某个 harness 的用户技能目录；同步后可被更多 harness 调用 ---- */
+    {name:"playwright-cli",desc:"Playwright：浏览器自动化测试与页面操作",ver:"0.8.3",size:"56.7 KB",files:"SKILL.md\nscripts/",
+     bucket:"installed",callable:["claude_code"],path:ROOT+".claude\\skills\\playwright-cli\\",
+     ev:"位于 Claude Code 用户技能目录（已确认）；尚未同步到其他 harness",
+     cat:"code_engineering",conf:.86,cbasis:"描述命中「自动化测试 / 浏览器 / 页面」"},
+    {name:"my-weekly-report",desc:"按公司规范生成项目周报，含进度汇总与问题跟踪",ver:"0.1.0",size:"8.3 KB",files:"SKILL.md\nassets/",
+     bucket:"installed",callable:["claude_code","cursor"],path:ROOT+".claude\\skills\\my-weekly-report\\",
+     ev:"位于 Claude Code 用户技能目录；Cursor 技能目录存在同步副本（已确认）",
+     cat:"doc_writing",conf:.92,cbasis:"描述命中「周报 / 汇总 / 报告」"},
+    {name:"skill-audit",desc:"技能安全审计：扫描脚本风险、可疑指令与敏感路径",ver:"0.3.0",size:"15.4 KB",files:"SKILL.md\nreferences/\nscripts/",
+     bucket:"installed",callable:["claude_code"],path:ROOT+".claude\\skills\\skill-audit\\",
+     ev:"位于 Claude Code 用户技能目录（已确认）；尚未同步到其他 harness",
+     cat:"security_audit",conf:.89,cbasis:"名称与描述命中「安全审计 / 风险 / 扫描」"},
+    {name:"lark-calendar",desc:"飞书日历：管理日程、会议室与忙闲查询",ver:"1.0.0",size:"18.9 KB",files:"SKILL.md",
+     bucket:"installed",callable:["cursor"],path:ROOT+".cursor\\skills\\lark-calendar\\",
+     ev:"位于 Cursor 用户技能目录（已确认）；尚未同步到其他 harness",
+     cat:"collab_office",conf:.94,cbasis:"名称与描述命中「日历 / 日程 / 会议室」"},
+    {name:"python-encoding-fix",desc:"Windows UTF-8 编码兼容修复",ver:"0.2.0",size:"6.1 KB",files:"SKILL.md",
+     bucket:"installed",callable:["codex"],path:ROOT+".codex\\skills\\python-encoding-fix\\",
+     ev:"位于 Codex 用户技能目录（已确认）；尚未同步到其他 harness",
+     cat:"ops_runtime",conf:.74,cbasis:"描述命中「Windows / 编码 / 兼容修复」"},
+    {name:"meeting-notes",desc:"把会议录音转写整理成纪要，提取待办与负责人",ver:"0.4.0",size:"11.2 KB",files:"SKILL.md\nreferences/",
+     bucket:"installed",callable:["gemini_cli"],path:ROOT+".gemini\\skills\\meeting-notes\\",
+     ev:"位于 Gemini CLI 用户技能目录（已确认）；尚未同步到其他 harness",
+     cat:"collab_office",conf:.90,cbasis:"描述命中「会议 / 纪要 / 待办」"}
+  ];
+
+  var ICON={
+    share:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="4" cy="8" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><path d="M5.8 7.1 10.2 4.9M5.8 8.9l4.4 2.2"/></svg>',
+    vcheck:'<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4l3.1 3.1 6.5-7"/></svg>',
+    vcross:'<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+    x:'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2.8 2.8l6.4 6.4M9.2 2.8 2.8 9.2"/></svg>',
+    folder:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.6c0-.8.6-1.4 1.4-1.4h2.9l1.4 1.6h4.9c.8 0 1.4.6 1.4 1.4v5.3c0 .8-.6 1.4-1.4 1.4H3.4c-.8 0-1.4-.6-1.4-1.4V4.6Z"/></svg>',
+    sync:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 0 1-8.6 3.5M3 8a5 5 0 0 1 8.6-3.5"/><path d="M11.6 2.4v2.6H9M4.4 13.6v-2.6H7"/></svg>',
+    trash:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.2h11M5.8 4.2V3c0-.6.4-1 1-1h2.4c.6 0 1 .4 1 1v1.2M4 4.2l.6 8.3c0 .8.7 1.5 1.5 1.5h3.8c.8 0 1.5-.7 1.5-1.5l.6-8.3M6.7 7v4.2M9.3 7v4.2"/></svg>',
+    lock:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="6.6" rx="1.8"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7"/></svg>',
+    check:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.4 8.4l3 3 6.2-6.6"/></svg>',
+    copy:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="5.2" y="5.2" width="8" height="8" rx="1.5"/><path d="M10.8 3.2V2.5c0-.6-.4-1-1-1h-6c-.6 0-1 .4-1 1v6c0 .6.4 1 1 1h.7"/></svg>',
+    file:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3"/></svg>',
+    dir:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 4.4c0-.7.5-1.2 1.2-1.2h3l1.3 1.5h5.7c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2V4.4Z"/></svg>',
+    empty:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/><path d="M8.2 10.6h4.8" stroke-opacity=".55"/></svg>'
+  };
+
+  var $=function(id){return document.getElementById(id)};
+  var cur={bucket:"all",harness:null,cat:"all"};
+  var sel=null, detailOpen=true, timer=null, modalTrigger=null, usageTrigger=null, usageSkill=null, toastT=null;
+  var SKEY="sm.v3.sidebar";
+
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+  function fmtPath(p){return esc(p).replace(/\\/g,"\\<wbr>")}
+  function catLabel(id){for(var i=0;i<CATS.length;i++){if(CATS[i].id===id)return CATS[i].label}return id}
+  function byName(n){for(var i=0;i<SKILLS.length;i++){if(SKILLS[i].name===n)return SKILLS[i]}return null}
+  function pct(n){return Math.round(n*100)+"%"}
+
+  /* ---------------- 归属 / 分类 chip ---------------- */
+  function provChip(s){
+    if(s.bucket==="bundled"){var h=H[s.owner];return '<span class="chip chip-prov" style="color:'+h.text+';background:'+h.bg+'"><span class="cdot"></span><span>'+esc(h.label)+' 自带</span></span>'}
+    if(s.bucket==="shared"){return '<span class="chip chip-prov prov-shared">'+ICON.share+'<span>'+s.callable.length+' 个 harness 共用</span></span>'}
+    var names=s.callable.map(function(k){return H[k].label});
+    var txt=names.length===1?("仅 "+names[0]+" 可用"):(names.join("、")+" 可用");
+    return '<span class="chip chip-prov prov-inst">'+ICON.vcheck+'<span>'+esc(txt)+'</span></span>';
+  }
+  function catChip(s){return '<span class="chip-cat'+(s.cat==="unclassified"?" unc":"")+'">'+esc(catLabel(s.cat))+'</span>'}
+  function hp(k,ok){
+    var m=H[k];
+    if(ok)return '<span class="hp" style="color:'+m.text+';background:'+m.bg+'">'+ICON.vcheck+'<span>'+esc(m.label)+'</span></span>';
+    return '<span class="hp no">'+ICON.vcross+'<span>'+esc(m.label)+'</span></span>';
+  }
+  function bdDot(k){return '<span class="hdot" style="background:'+H[k].dot+'"></span>'}
+
+  /* ---------------- 调用方式：按各 harness 的真实入口生成 ---------------- */
+  function invocationFor(s,k){
+    var h=H[k];
+    if(h.inv==="slash")return "/"+s.name;
+    if(h.inv==="mention")return "$"+s.name;
+    return "请使用 "+s.name+" 技能处理当前任务。";
+  }
+  function renderInvocations(s){
+    var list=s.callable.filter(function(k){return !!H[k]});
+    $("dInvocations").innerHTML=list.map(function(k){
+      var h=H[k],cmd=invocationFor(s,k);
+      return '<div class="inv-row"><div class="inv-head"><span class="hp" style="color:'+h.text+';background:'+h.bg+'">'+ICON.vcheck+'<span>'+esc(h.label)+'</span></span><span class="inv-kind">'+esc(h.kind)+'</span></div>'+
+        '<div class="inv-cmd"><code>'+esc(cmd)+'</code><button type="button" class="copy-btn" data-copy="'+esc(cmd)+'" data-fk="copy:'+k+'" aria-label="复制 '+esc(h.label)+' 的调用方式">'+ICON.copy+'<span>复制</span></button></div></div>';
+    }).join("");
+    Array.prototype.forEach.call($("dInvocations").querySelectorAll(".copy-btn"),function(btn){
+      btn.onclick=function(){copyText(btn.getAttribute("data-copy"),btn)};
+    });
+  }
+  function copyText(text,btn){
+    function done(){
+      btn.classList.add("copied");
+      btn.innerHTML=ICON.check+'<span>已复制</span>';
+      toast("调用方式已复制");
+      clearTimeout(btn._copyT);
+      btn._copyT=setTimeout(function(){btn.classList.remove("copied");btn.innerHTML=ICON.copy+'<span>复制</span>'},1800);
+    }
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=text;ta.setAttribute("readonly","");
+      ta.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
+      document.body.appendChild(ta);ta.select();
+      var ok=false;try{ok=document.execCommand("copy")}catch(e){}
+      document.body.removeChild(ta);
+      if(ok)done();else toast("复制失败，请手动选择命令复制");
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    }else{fallback()}
+  }
+
+  /* ---------------- 过滤 ---------------- */
+  function match(s,o){
+    o=o||{};
+    if(!o.ignoreCat && cur.cat!=="all" && s.cat!==cur.cat)return false;
+    if(cur.bucket!=="all" && s.bucket!==cur.bucket)return false;
+    if(cur.harness && s.callable.indexOf(cur.harness)<0)return false;
+    if(!o.ignoreQ){
+      var q=$("search").value.trim().toLowerCase();
+      if(q && (s.name+" "+s.desc).toLowerCase().indexOf(q)<0)return false;
+    }
+    return true;
+  }
+  function bucketCount(b){return b==="all"?SKILLS.length:SKILLS.filter(function(s){return s.bucket===b}).length}
+
+  /* ---------------- 焦点记忆（重渲染后还给同一个控件） ---------------- */
+  function captureFocus(){
+    var a=document.activeElement;
+    return (a && a.getAttribute)?a.getAttribute("data-fk"):null;
+  }
+  function restoreFocus(fk){
+    if(!fk)return;
+    var el=document.querySelector('[data-fk="'+fk+'"]');
+    if(el && !el.disabled){try{el.focus({preventScroll:true})}catch(e){el.focus()}}
+  }
+
+  /* ---------------- 侧栏：归属 ---------------- */
+  function renderBuckets(){
+    var order=["all","shared","bundled","installed"];
+    $("filters").innerHTML=order.map(function(b){
+      var on=cur.bucket===b;
+      return '<button type="button" class="fbtn'+(on?" on":"")+'" data-b="'+b+'" data-fk="bucket:'+b+'" aria-pressed="'+on+'"><span>'+BUCKETS[b].label+'</span><span class="fcount">'+bucketCount(b)+'</span></button>';
+    }).join("");
+    Array.prototype.forEach.call($("filters").querySelectorAll(".fbtn"),function(btn){
+      btn.onclick=function(){
+        var b=btn.getAttribute("data-b");
+        if(cur.bucket===b){cur.bucket="all";cur.harness=null}
+        else{cur.bucket=b;cur.harness=null}
+        sync("bucket:"+cur.bucket);
+      };
+    });
+  }
+
+  /* ---------------- 侧栏：点击归属后的全量明细 ---------------- */
+  function renderBreakdown(){
+    var el=$("breakdown");
+    if(cur.bucket==="all"){el.hidden=true;el.innerHTML="";return}
+    el.hidden=false;
+    var bs=SKILLS.filter(function(s){return s.bucket===cur.bucket});
+    var title="",cap="",body="";
+    if(cur.bucket==="shared"){
+      title="被哪些 harness 共用";
+      cap="共 "+bs.length+" 个共享技能 · 点一行只看它能调用的";
+      body=HORDER.map(function(k){
+        var n=bs.filter(function(s){return s.callable.indexOf(k)>=0}).length;
+        return '<button type="button" class="bd-row'+(cur.harness===k?" on":"")+'" data-h="'+k+'" data-fk="harness:'+k+'"'+(n===0?" disabled":"")+' title="'+(n===0?"未参与共用":"只看 "+esc(H[k].label)+" 能调用的共用技能")+'">'+bdDot(k)+'<span class="bname">'+esc(H[k].label)+'</span><span class="bcount">'+n+'</span></button>';
+      }).join("");
+    }else if(cur.bucket==="bundled"){
+      title="由哪个 harness 自带";
+      cap="随安装包分发、只读 · 共 "+bs.length+" 个";
+      body=HORDER.map(function(k){
+        var n=bs.filter(function(s){return s.owner===k}).length;
+        return '<button type="button" class="bd-row'+(cur.harness===k?" on":"")+'" data-h="'+k+'" data-fk="harness:'+k+'"'+(n===0?" disabled":"")+' title="'+(n===0?"没有自带技能":"只看 "+esc(H[k].label)+" 自带的技能")+'">'+bdDot(k)+'<span class="bname">'+esc(H[k].label)+'</span><span class="bcount">'+n+'</span></button>';
+      }).join("");
+    }else{
+      title="谁能用 · 谁不能用";
+      cap="共 "+bs.length+" 个已安装技能 · 点一行只看它能用的";
+      body='<div class="bd-sub"><span>harness</span><span class="cols"><span class="cy">能用</span><span class="cn">不能用</span></span></div>'+HORDER.map(function(k){
+        var can=bs.filter(function(s){return s.callable.indexOf(k)>=0}).length;
+        var cannot=bs.length-can;
+        return '<button type="button" class="bd-row'+(cur.harness===k?" on":"")+'" data-h="'+k+'" data-fk="harness:'+k+'"'+(can===0?" disabled":"")+' title="'+(can===0?"暂不能用任何已安装技能":"只看 "+esc(H[k].label)+" 能用的已安装技能")+'">'+bdDot(k)+'<span class="bname">'+esc(H[k].label)+'</span><span class="cy">'+can+'</span><span class="cn">'+cannot+'</span></button>';
+      }).join("");
+    }
+    el.innerHTML='<div class="bd-title">'+esc(title)+'</div><div class="bd-cap">'+esc(cap)+'</div>'+body;
+    Array.prototype.forEach.call(el.querySelectorAll(".bd-row"),function(r){
+      r.onclick=function(){
+        if(r.disabled)return;
+        var k=r.getAttribute("data-h");
+        cur.harness=(cur.harness===k)?null:k;
+        sync("harness:"+k);
+      };
+    });
+  }
+
+  /* ---------------- 侧栏：能力分类（自动归类结果） ---------------- */
+  function renderCats(){
+    var pool=SKILLS.filter(function(s){return match(s,{ignoreCat:true})});
+    var counts={};
+    pool.forEach(function(s){counts[s.cat]=(counts[s.cat]||0)+1});
+    $("cats").innerHTML=CATS.map(function(c){
+      var n=counts[c.id]||0, on=cur.cat===c.id;
+      return '<button type="button" class="cbtn'+(on?" on":"")+(n===0?" zero":"")+'" data-c="'+c.id+'" data-fk="cat:'+c.id+'" aria-pressed="'+on+'"><span>'+esc(c.label)+'</span><span class="ccount">'+n+'</span></button>';
+    }).join("");
+    Array.prototype.forEach.call($("cats").querySelectorAll(".cbtn"),function(btn){
+      btn.onclick=function(){
+        var c=btn.getAttribute("data-c");
+        cur.cat=(cur.cat===c)?"all":c;
+        sync("cat:"+c);
+      };
+    });
+  }
+
+  /* ---------------- 工具栏：已筛选条件 ---------------- */
+  function renderFilterbar(){
+    var bar=$("fbar"), parts=[];
+    if(cur.bucket!=="all")parts.push({k:"bucket",t:"归属："+BUCKETS[cur.bucket].label});
+    if(cur.harness)parts.push({k:"harness",t:"可调用："+H[cur.harness].label});
+    if(cur.cat!=="all")parts.push({k:"cat",t:"能力："+catLabel(cur.cat)});
+    if(!parts.length){bar.hidden=true;bar.innerHTML="";return}
+    bar.hidden=false;
+    bar.innerHTML='<span class="fbar-label">已筛选</span>'+parts.map(function(p){
+      return '<button type="button" class="fchip" data-clear="'+p.k+'" data-fk="clear:'+p.k+'" title="移除这个条件" aria-label="移除条件：'+esc(p.t)+'">'+esc(p.t)+ICON.x+'</button>';
+    }).join("")+'<button type="button" class="flink" id="fReset" data-fk="reset">重置筛选</button>';
+    Array.prototype.forEach.call(bar.querySelectorAll(".fchip"),function(ch){
+      ch.onclick=function(){
+        var k=ch.getAttribute("data-clear");
+        if(k==="bucket"){cur.bucket="all";cur.harness=null;sync("bucket:all")}
+        else if(k==="harness"){var h=cur.harness;cur.harness=null;sync("harness:"+h)}
+        else{var c=cur.cat;cur.cat="all";sync("cat:"+c)}
+      };
+    });
+    $("fReset").onclick=function(){cur.bucket="all";cur.harness=null;cur.cat="all";sync("bucket:all")};
+  }
+
+  /* ---------------- 详情 ---------------- */
+  function showDetailEmpty(){
+    $("dEmpty").hidden=false;$("dScroll").hidden=true;$("dBtns").hidden=true;
+  }
+  function readonly(s){return s.bucket==="bundled"}
+  function showDetail(s){
+    $("dEmpty").hidden=true;$("dScroll").hidden=false;$("dBtns").hidden=false;
+    $("dTop").innerHTML=provChip(s)+catChip(s);
+    $("dName").textContent=s.name;
+    $("dDesc").textContent=s.desc;
+    var okc=0,okH="",noH="";
+    HORDER.forEach(function(k){var ok=s.callable.indexOf(k)>=0;if(ok){okc++;okH+=hp(k,true)}else{noH+=hp(k,false)}});
+    $("dHarness").innerHTML=okH+noH;
+    $("dHnote").textContent=okc+" / "+HORDER.length+" 个可用";
+    renderInvocations(s);
+    $("dTech").open=false;
+    $("dMeta").innerHTML="<span>v"+esc(s.ver)+"</span><span>·</span><span>"+esc(s.size)+"</span>";
+    $("dPath").innerHTML=fmtPath(s.path);
+    $("dFiles").innerHTML=s.files.split("\n").map(function(f){
+      var isDir=f.slice(-1)==="/";
+      return '<span class="file">'+(isDir?ICON.dir:ICON.file)+'<span>'+esc(f)+'</span></span>';
+    }).join("");
+    $("dBasis").innerHTML="<b>来源说明</b> · "+esc(s.ev);
+    var b="";
+    if(readonly(s)){
+      var owner=H[s.owner].label;
+      b='<div class="protected">'+ICON.lock+'<div><strong>'+esc(owner)+' 自带技能，只读</strong><span>随 '+esc(owner)+' 安装包分发，无需同步，也不可删除。</span></div></div>';
+    }else{
+      b='<button type="button" class="btn btn-primary" id="bOpen">'+ICON.folder+'<span>打开文件夹</span></button>'+
+        '<div class="drow"><button type="button" class="btn btn-secondary" id="bSync" title="把技能复制到其他工具的本地技能目录">'+ICON.sync+'<span>同步到其他工具…</span></button>'+
+        '<button type="button" class="btn btn-quiet-danger" id="bDel">'+ICON.trash+'<span>移至回收站…</span></button></div>';
+    }
+    $("dBtns").innerHTML=b;
+    if(!readonly(s)){
+      $("bOpen").onclick=function(){toast("已打开技能所在文件夹（示意）")};
+      $("bSync").onclick=function(){openUsageModal(s)};
+      $("bDel").onclick=function(){$("mPath").innerHTML=fmtPath(s.path);openModal()};
+    }
+  }
+
+  function openDetail(){detailOpen=true;$("window").classList.remove("detail-closed")}
+  function closeDetail(){
+    detailOpen=false;$("window").classList.add("detail-closed");
+    var c=document.querySelector(".card.sel");
+    if(c){try{c.focus({preventScroll:true})}catch(e){c.focus()}}
+    else{$("search").focus()}
+  }
+
+  /* ---------------- 网格 ---------------- */
+  function cardHTML(s){
+    var on=sel===s.name;
+    return '<article class="card'+(on?" sel":"")+'" role="button" tabindex="0" data-name="'+esc(s.name)+'" data-fk="card:'+esc(s.name)+'" aria-pressed="'+on+'">'+
+      '<div class="card-top">'+provChip(s)+'</div>'+
+      '<div class="cname">'+esc(s.name)+'</div><div class="cdesc">'+esc(s.desc)+'</div>'+
+      '<div class="cmeta">'+catChip(s)+'<span class="nums">v'+esc(s.ver)+' · '+esc(s.size)+'</span></div></article>';
+  }
+  function pick(s){
+    openDetail();sel=s.name;sync("card:"+s.name);
+  }
+  function renderGrid(){
+    var list=SKILLS.filter(function(s){return match(s)});
+    var grid=$("grid");
+    if(!list.length){
+      grid.innerHTML='<div class="empty"><div class="empty-ico">'+ICON.empty+'</div><h3>没有找到匹配的技能</h3><p>换个关键词，或移除部分筛选条件再试试。</p><button type="button" class="btn btn-secondary" id="bClear">清空搜索与筛选</button></div>';
+      $("count").textContent="显示 0 / 共 "+SKILLS.length+" 个";
+      $("bClear").onclick=function(){
+        $("search").value="";$("searchbox").classList.remove("has");
+        cur.bucket="all";cur.harness=null;cur.cat="all";
+        sync("bucket:all");$("search").focus();
+      };
+      showDetailEmpty();
+      return;
+    }
+    if(!list.some(function(s){return s.name===sel}))sel=list[0].name;
+    grid.innerHTML=list.map(cardHTML).join("");
+    $("count").textContent="显示 "+list.length+" / 共 "+SKILLS.length+" 个";
+    Array.prototype.forEach.call(grid.querySelectorAll(".card"),function(c){
+      var s=byName(c.getAttribute("data-name"));
+      c.onclick=function(){pick(s)};
+      c.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(s)}};
+    });
+    if(detailOpen)showDetail(byName(sel));
+  }
+
+  /* ---------------- 统一刷新 ---------------- */
+  function sync(fk){
+    if(fk===undefined)fk=captureFocus();
+    renderBuckets();renderBreakdown();renderCats();renderFilterbar();renderGrid();
+    restoreFocus(fk);
+  }
+
+  /* ---------------- 侧栏收起 / 展开 ---------------- */
+  function setSidebar(open,persist){
+    var w=$("window"),sb=$("sidebar"),btn=$("sideToggle");
+    w.classList.toggle("side-closed",!open);
+    btn.setAttribute("aria-expanded",open?"true":"false");
+    btn.setAttribute("aria-label",open?"收起侧栏":"展开侧栏");
+    btn.title=open?"收起侧栏":"展开侧栏";
+    sb.setAttribute("aria-hidden",open?"false":"true");
+    if("inert" in sb)sb.inert=!open; else if(!open)sb.setAttribute("inert","");
+    if(persist){try{localStorage.setItem(SKEY,open?"open":"closed")}catch(e){}}
+  }
+  $("sideToggle").onclick=function(){
+    var open=$("window").classList.contains("side-closed");
+    setSidebar(open,true);
+  };
+
+  /* ---------------- 搜索 ---------------- */
+  var sInput=$("search");
+  function setSearchHas(){$("searchbox").classList.toggle("has",!!sInput.value)}
+  sInput.addEventListener("input",function(){
+    setSearchHas();clearTimeout(timer);timer=setTimeout(function(){sync()},260);
+  });
+  $("sClear").onclick=function(){
+    sInput.value="";setSearchHas();clearTimeout(timer);sync();sInput.focus();
+  };
+  sInput.addEventListener("keydown",function(e){
+    if(e.key==="Escape" && sInput.value){e.preventDefault();sInput.value="";setSearchHas();clearTimeout(timer);sync();}
+  });
+
+  /* ---------------- 弹窗：可关、焦点归还、Tab 循环 ---------------- */
+  function openModal(){modalTrigger=document.activeElement;$("modalBg").classList.add("on");$("mOk").focus()}
+  function closeModal(){
+    $("modalBg").classList.remove("on");
+    var t=modalTrigger;modalTrigger=null;
+    if(t && document.contains(t)){try{t.focus({preventScroll:true})}catch(e){t.focus()}}
+  }
+  function openUsageModal(s){
+    usageSkill=s;usageTrigger=$("bSync");
+    var targets=HORDER.filter(function(k){return s.callable.indexOf(k)<0});
+    $("uTargets").innerHTML=targets.length?targets.map(function(k){
+      var h=H[k];
+      return '<label class="sync-target"><input type="checkbox" value="'+k+'"><span><b>'+esc(h.label)+'</b><span>'+esc(h.target)+'</span></span></label>';
+    }).join(""):'<div class="sync-note">所有已支持的工具都能使用这个技能，无需同步。</div>';
+    $("uOk").disabled=!targets.length;
+    $("uOk").textContent=targets.length?"创建副本":"知道了";
+    $("usageModalBg").classList.add("on");
+    $("uCancel").focus();
+  }
+  function closeUsageModal(){
+    $("usageModalBg").classList.remove("on");
+    var t=usageTrigger;usageTrigger=null;usageSkill=null;
+    if(t && document.contains(t)){try{t.focus({preventScroll:true})}catch(e){t.focus()}}
+  }
+  $("uCancel").onclick=closeUsageModal;
+  $("uOk").onclick=function(){
+    if(!usageSkill){closeUsageModal();return}
+    var picked=Array.prototype.map.call($("uTargets").querySelectorAll("input:checked"),function(i){return i.value});
+    closeUsageModal();
+    toast(picked.length?("已创建副本："+picked.map(function(k){return H[k].label}).join("、")+"（示意）"):"所有已支持的工具均可使用");
+  };
+  $("usageModalBg").onclick=function(e){if(e.target===$("usageModalBg"))closeUsageModal()};
+  $("mCancel").onclick=closeModal;
+  $("mOk").onclick=function(){closeModal();toast("已移至回收站，可随时恢复（示意）")};
+  $("modalBg").onclick=function(e){if(e.target===$("modalBg"))closeModal()};
+  document.addEventListener("keydown",function(e){
+    if($("usageModalBg").classList.contains("on")){
+      if(e.key==="Escape"){e.preventDefault();closeUsageModal()}
+      else if(e.key==="Tab"){
+        var nodes=$("usageModalBg").querySelectorAll('button:not(:disabled),input:not(:disabled)');
+        var list=Array.prototype.filter.call(nodes,function(n){return n.offsetParent!==null});
+        if(!list.length)return;
+        var first=list[0],last=list[list.length-1];
+        if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus()}
+        else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus()}
+      }
+    }else if($("modalBg").classList.contains("on")){
+      if(e.key==="Escape"){e.preventDefault();closeModal()}
+      else if(e.key==="Tab"){e.preventDefault();var next=(document.activeElement===$("mOk"))?$("mCancel"):$("mOk");next.focus()}
+    }
+  });
+  $("dClose").onclick=closeDetail;
+
+  function toast(msg){
+    var t=$("toast");
+    t.innerHTML=ICON.check+"<span>"+esc(msg)+"</span>";
+    t.classList.add("on");
+    clearTimeout(toastT);
+    toastT=setTimeout(function(){t.classList.remove("on")},2600);
+  }
+
+  /* ---------------- 缩放适配 ---------------- */
+  var win=$("window"),wrap=$("win-wrap"),stage=$("stage");
+  function fit(){
+    if(!$("v1").classList.contains("on"))return;
+    var w=stage.clientWidth-40;
+    var s=Math.min(1,w/1100);
+    win.style.transformOrigin="top left";
+    win.style.transform="scale("+s+")";
+    wrap.style.width=(1100*s)+"px";
+    wrap.style.height=(700*s)+"px";
+    wrap.style.margin="0 auto";
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
+    t.onclick=function(){
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(x){x.classList.remove("on");x.setAttribute("aria-selected","false")});
+      Array.prototype.forEach.call(document.querySelectorAll(".view"),function(x){x.classList.remove("on")});
+      t.classList.add("on");t.setAttribute("aria-selected","true");
+      $(t.dataset.v).classList.add("on");
+      if(t.dataset.v==="v1")requestAnimationFrame(fit);
+    };
+  });
+  window.addEventListener("resize",fit);
+
+  /* ---------------- 初始化（支持 URL 直达状态，便于核对） ---------------- */
+  $("sideNum").textContent=SKILLS.length;
+  var qp=new URLSearchParams(location.search);
+  if(qp.get("bucket"))cur.bucket=qp.get("bucket");
+  if(qp.get("harness"))cur.harness=qp.get("harness");
+  if(qp.get("cat"))cur.cat=qp.get("cat");
+  var qv=qp.get("q");
+  if(qv){sInput.value=qv;setSearchHas()}
+  sel=qp.get("sel")||SKILLS[0].name;
+  if(qp.get("sidebar")==="closed")setSidebar(false,false);
+  else if(qp.get("sidebar")==="open")setSidebar(true,false);
+  else{var saved=null;try{saved=localStorage.getItem(SKEY)}catch(e){}setSidebar(saved!=="closed",false)}
+  if(qp.get("detail")==="closed"){detailOpen=false;$("window").classList.add("detail-closed")}
+  if(qp.get("state")==="empty"){sInput.value="zzzz";setSearchHas()}
+  sync();
+  if(qp.get("state")==="modal"){var sm=byName(sel);if(sm){$("mPath").innerHTML=fmtPath(sm.path);openModal();modalTrigger=null}}
+  if(qp.get("state")==="sync"){var su=byName(sel);if(su && !readonly(su)){openUsageModal(su);usageTrigger=null}}
+  fit();
+  if(location.hash==="#spec"){document.querySelector('.tab[data-v="v2"]').click()}
+})();
+</script>
+</body>
+</html>
