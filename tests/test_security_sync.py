@@ -53,7 +53,12 @@ class SyncSkillTest(unittest.TestCase):
 
     def test_sync_copies_into_target(self):
         dest = manager.sync_skill(str(self.src), "claude")
-        self.assertEqual(Path(dest), self.target_root / "my-skill")
+        # Compare resolved paths: sync_skill returns a realpath,
+        # which on Windows expands 8.3 short names (RUNNER~1 ->
+        # runneradmin) that tempfile paths may still contain.
+        self.assertEqual(
+            os.path.realpath(dest),
+            os.path.realpath(self.target_root / "my-skill"))
         self.assertTrue((Path(dest) / "SKILL.md").is_file())
 
     def test_sync_rejects_missing_source(self):
