@@ -64,12 +64,23 @@ jobs:
           $lines | Set-Content SHA256SUMS -Encoding ascii
           Get-Content SHA256SUMS
 
+      # Idempotent publish: a tag created via the web UI already has
+      # a Release page, so upload assets to it; otherwise create it.
       - name: Publish GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = @"
+          $assets = @(
+            "dist/SkillManager.exe",
+            "installer_output/SkillManager-Setup-$env:APP_VERSION.exe",
+            "SHA256SUMS"
+          )
+          gh release view "${{ github.ref_name }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "${{ github.ref_name }}" $assets --clobber
+          } else {
+            $notes = @"
           Skill Manager $env:APP_VERSION
 
           纯本地 Skill 治理控制台：发现、查看、同步与可恢复地移除本机已有的技能。
@@ -78,9 +89,5 @@ jobs:
           ⚠️ 产物未做 Windows 代码签名，首次运行会触发 SmartScreen 提示（更多信息 → 仍要运行）。
           请先用 SHA256SUMS 校验下载文件哈希再运行。
           "@
-          gh release create "${{ github.ref_name }}" `
-            "dist/SkillManager.exe" `
-            "installer_output/SkillManager-Setup-$env:APP_VERSION.exe" `
-            "SHA256SUMS" `
-            --title "Skill Manager $env:APP_VERSION" `
-            --notes $notes
+            gh release create "${{ github.ref_name }}" $assets --title "Skill Manager $env:APP_VERSION" --notes $notes
+          }
