@@ -30,7 +30,11 @@ SetupIconFile=assets\icons\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+; Chinese Simplified messages vendored in installer/ because the
+; GitHub windows runner Inno Setup install does not ship this file
+; (official translation, maintainer Zhenghan Yang; source:
+; github.com/jrsoftware/issrc Files/Languages/ChineseSimplified.isl)
+Name: "chinesesimplified"; MessagesFile: "installer\ChineseSimplified.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
