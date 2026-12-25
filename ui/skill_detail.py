@@ -2,14 +2,17 @@
 
 import os
 import customtkinter as ctk
-from ui.theme import COLORS, FONT_HEADING, FONT_BODY, FONT_SMALL, FONT_CODE, SOURCE_COLORS
+from ui.theme import (
+    COLORS, FONT_HEADING, FONT_BODY, FONT_SMALL, FONT_CODE,
+    SOURCE_COLORS, DETAIL_W, BUTTON_RADIUS,
+)
 from utils.i18n import t
 
 
 class DetailPanel(ctk.CTkFrame):
     def __init__(self, master, on_delete=None, on_open_dir=None, on_sync=None, **kw):
-        kw["width"] = 340
-        kw["fg_color"] = COLORS["bg_dark"]
+        kw["width"] = DETAIL_W
+        kw["fg_color"] = COLORS["bg_card"]
         kw["corner_radius"] = 0
         kw["border_width"] = 0
         super().__init__(master, **kw)
@@ -33,8 +36,8 @@ class DetailPanel(ctk.CTkFrame):
         # Scrollable content
         self._content = ctk.CTkScrollableFrame(
             self, fg_color="transparent",
-            scrollbar_button_color=COLORS["border"],
-            scrollbar_button_hover_color=COLORS["accent_blue"]
+            scrollbar_button_color=COLORS["scrollbar"],
+            scrollbar_button_hover_color=COLORS["scrollbar_hover"]
         )
         self._content.pack(fill="both", expand=True, padx=0)
 
@@ -68,7 +71,7 @@ class DetailPanel(ctk.CTkFrame):
         ).grid(row=7, column=0, sticky="w", pady=(12, 0))
         self._files_text = ctk.CTkTextbox(
             self._info_frame, font=FONT_CODE, fg_color=COLORS["bg_panel"],
-            text_color=COLORS["accent_cyan"], height=100,
+            text_color=COLORS["text_secondary"], height=100,
             corner_radius=6, border_width=1, border_color=COLORS["border"],
             activate_scrollbars=True
         )
@@ -80,34 +83,38 @@ class DetailPanel(ctk.CTkFrame):
         btn_frame = ctk.CTkFrame(self, fg_color="transparent")
         btn_frame.pack(fill="x", padx=20, pady=(12, 16))
 
+        # Button hierarchy (UI-REVIEW v2): one solid primary action,
+        # sync as outline, delete as quiet danger-soft.
         self._open_btn = ctk.CTkButton(
-            btn_frame, text=f"  {t('btn_open_dir')}", font=FONT_BODY,
-            fg_color=COLORS["accent_blue"], hover_color="#2563eb",
-            height=36, corner_radius=6,
+            btn_frame, text=t('btn_open_dir'), font=FONT_BODY,
+            fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"],
+            text_color=COLORS["on_primary"],
+            height=40, corner_radius=BUTTON_RADIUS,
             command=self._open_dir
         )
-        self._open_btn.pack(fill="x", pady=(0, 6))
+        self._open_btn.pack(fill="x", pady=(0, 8))
+
+        self._sync_btn = ctk.CTkButton(
+            btn_frame, text=t('btn_sync'), font=FONT_BODY,
+            fg_color=COLORS["bg_card"], hover_color=COLORS["primary_soft"],
+            text_color=COLORS["primary"],
+            border_width=1, border_color=COLORS["primary"],
+            height=38, corner_radius=BUTTON_RADIUS,
+            command=self._sync
+        )
 
         self._delete_btn = ctk.CTkButton(
-            btn_frame, text=f"  {t('btn_delete')}", font=FONT_BODY,
-            fg_color=COLORS["accent_red"], hover_color="#dc2626",
-            height=36, corner_radius=6,
+            btn_frame, text=t('btn_delete'), font=FONT_BODY,
+            fg_color=COLORS["danger_soft"], hover_color=COLORS["danger_soft"],
+            text_color=COLORS["danger"],
+            height=38, corner_radius=BUTTON_RADIUS,
             command=self._delete
-        )
-        self._delete_btn.pack(fill="x")
-
-        # Sync button
-        self._sync_btn = ctk.CTkButton(
-            btn_frame, text=f"  {t('btn_sync')}", font=FONT_BODY,
-            fg_color=COLORS["accent_purple"], hover_color="#7c3aed",
-            height=36, corner_radius=6,
-            command=self._sync
         )
 
         # Readonly notice
         self._readonly_label = ctk.CTkLabel(
             btn_frame, text=t("detail_readonly"),
-            font=FONT_SMALL, text_color=COLORS["accent_gold"],
+            font=FONT_SMALL, text_color=COLORS["text_secondary"],
             wraplength=300
         )
 
@@ -153,20 +160,17 @@ class DetailPanel(ctk.CTkFrame):
         self._files_text.insert("1.0", "\n".join(skill.files))
         self._files_text.configure(state="disabled")
 
+        self._delete_btn.pack_forget()
+        self._sync_btn.pack_forget()
+        self._readonly_label.pack_forget()
         if skill.is_readonly:
-            self._delete_btn.pack_forget()
-            self._sync_btn.pack_forget()
             self._readonly_label.pack(fill="x")
         else:
-            self._readonly_label.pack_forget()
-            self._delete_btn.pack(fill="x")
             # Show sync only if there are targets
             from core.manager import get_sync_targets
-            targets = get_sync_targets(skill.path)
-            if targets:
-                self._sync_btn.pack(fill="x", pady=(6, 0))
-            else:
-                self._sync_btn.pack_forget()
+            if get_sync_targets(skill.path):
+                self._sync_btn.pack(fill="x", pady=(0, 8))
+            self._delete_btn.pack(fill="x")
 
     def show_empty(self):
         """Show placeholder when no skill is selected."""
@@ -186,6 +190,7 @@ class DetailPanel(ctk.CTkFrame):
         self._files_text.configure(state="disabled")
 
         self._delete_btn.pack_forget()
+        self._sync_btn.pack_forget()
         self._readonly_label.pack_forget()
 
     def _open_dir(self):

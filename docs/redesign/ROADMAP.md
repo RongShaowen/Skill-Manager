@@ -184,6 +184,7 @@ class SkillInfo:
 | P0-8 | GitHub Actions：lint（ruff/mypy）→ pytest → build exe → build installer → 自动 Release 产物（附 `SHA256SUMS`）。P0 产物**未做 Windows 代码签名**，首次运行会触发 SmartScreen 提示：这是 P0 的已知取舍，须在 Release notes 与 README 安装章节明示并给出校验方法；签名方案（证书/云签名服务）单独评估，不阻塞 P0 | A | CI 全绿且产出可下载 exe + installer + SHA256SUMS；Release notes 含未签名说明与校验步骤 |
 | P0-9 | `is_readonly` 下沉：`delete_skill()` 内校验；删除改可恢复（回收站/备份目录） | C | core 层绕过删除内置技能的测试必须失败 |
 | P0-10 | 删除攻面归零说明写入安全文档；保留路径穿越/文件名校验用于同步与审计 | C1 / D | 安全文档无"已修复下载漏洞"式不实表述 |
+| P0-11 | 界面主题改版落地：按 UI-REVIEW §6/§9.1 将 `ui/theme.py` 深色科技风令牌替换为暖纸底/单一主色工作台主题，来源色 15→5 语义色族，侧栏 224/详情 348，外观模式改 light，清除组件写死色值（2026-12-24 决策：随 v2.0.0 发布，不推迟到 P1） | E / 交付 | 全仓无旧深色令牌与写死色值残留；COLORS 键引用完整性有测试守门；Windows 截图对照 prototype-p0-v2 |
 
 ### P1 夯实：C2 / C3 数据模型与正确性
 

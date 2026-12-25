@@ -1,35 +1,25 @@
-"""Reusable customtkinter widgets with sci-fi styling."""
+"""Reusable customtkinter widgets (workbench theme, UI-REVIEW v2)."""
 
 import customtkinter as ctk
 from ui.theme import (
-    COLORS, FONT_BODY, FONT_SMALL, FONT_CODE, FONT_STAT_NUM,
-    FONT_CARD_NAME, FONT_CARD_DESC, FONT_BADGE, CATEGORY_COLORS,
+    COLORS, FONT_CARD_NAME, FONT_CARD_DESC, FONT_BADGE,
+    SOURCE_BADGE_COLORS, CARD_RADIUS,
 )
-
-
-def _darken(hex_color: str, factor: float = 0.25) -> str:
-    """Blend a hex color toward black for badge backgrounds."""
-    h = hex_color.lstrip("#")
-    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
-    r = int(r * factor)
-    g = int(g * factor)
-    b = int(b * factor)
-    return f"#{r:02x}{g:02x}{b:02x}"
 
 
 class SourceBadge(ctk.CTkLabel):
     """Small colored badge showing the skill source."""
 
     def __init__(self, master, source: str, **kw):
-        from ui.theme import SOURCE_COLORS
-        color = SOURCE_COLORS.get(source, COLORS["text_dim"])
+        text_color, bg_color = SOURCE_BADGE_COLORS.get(
+            source, (COLORS["badge_text"], COLORS["badge_bg"]))
         kw.setdefault("text", source.upper())
-        kw.setdefault("text_color", color)
+        kw.setdefault("text_color", text_color)
         kw.setdefault("font", FONT_BADGE)
-        kw.setdefault("fg_color", _darken(color, 0.25))
-        kw.setdefault("corner_radius", 4)
+        kw.setdefault("fg_color", bg_color)
+        kw.setdefault("corner_radius", 999)
         kw.setdefault("height", 22)
-        kw.setdefault("padx", 6)
+        kw.setdefault("padx", 8)
         super().__init__(master, **kw)
 
 
@@ -38,15 +28,14 @@ class CategoryBadge(ctk.CTkLabel):
 
     def __init__(self, master, category: str, **kw):
         labels = {"cross_platform": "跨平台", "native": "平台专属", "installed": "用户安装"}
-        color = CATEGORY_COLORS.get(category, COLORS["text_dim"])
         text = labels.get(category, category)
         kw.setdefault("text", text)
-        kw.setdefault("text_color", color)
+        kw.setdefault("text_color", COLORS["badge_text"])
         kw.setdefault("font", FONT_BADGE)
-        kw.setdefault("fg_color", _darken(color, 0.25))
-        kw.setdefault("corner_radius", 4)
+        kw.setdefault("fg_color", COLORS["badge_bg"])
+        kw.setdefault("corner_radius", 999)
         kw.setdefault("height", 22)
-        kw.setdefault("padx", 6)
+        kw.setdefault("padx", 8)
         super().__init__(master, **kw)
 
 
@@ -55,7 +44,7 @@ class SkillCard(ctk.CTkFrame):
 
     def __init__(self, master, skill_info, on_click=None, **kw):
         kw.setdefault("fg_color", COLORS["bg_card"])
-        kw.setdefault("corner_radius", 8)
+        kw.setdefault("corner_radius", CARD_RADIUS)
         kw.setdefault("border_width", 1)
         kw.setdefault("border_color", COLORS["border"])
         kw.setdefault("cursor", "hand2")
@@ -108,12 +97,12 @@ class SkillCard(ctk.CTkFrame):
             self._on_click(self.skill)
 
     def _on_enter(self, event=None):
-        self.configure(fg_color=COLORS["bg_card_hover"], border_color=COLORS["glow"])
+        self.configure(fg_color=COLORS["bg_card_hover"], border_color=COLORS["border_light"])
         self._hover = True
 
     def _on_leave(self, event=None):
         if not self._selected:
-            self.configure(fg_color=COLORS["bg_card"], border_color=COLORS["border"])
+            self.configure(fg_color=COLORS["bg_card"], border_color=COLORS["border"], border_width=1)
         self._hover = False
 
     _selected = False
@@ -121,9 +110,9 @@ class SkillCard(ctk.CTkFrame):
     def set_selected(self, selected: bool):
         self._selected = selected
         if selected:
-            self.configure(fg_color=COLORS["bg_card_hover"], border_color=COLORS["accent_blue"])
+            self.configure(fg_color=COLORS["bg_card"], border_color=COLORS["primary"], border_width=2)
         else:
-            self.configure(fg_color=COLORS["bg_card"], border_color=COLORS["border"])
+            self.configure(fg_color=COLORS["bg_card"], border_color=COLORS["border"], border_width=1)
 
 
 class ScrollableCardGrid(ctk.CTkScrollableFrame):
@@ -131,8 +120,8 @@ class ScrollableCardGrid(ctk.CTkScrollableFrame):
 
     def __init__(self, master, on_select=None, **kw):
         kw.setdefault("fg_color", COLORS["bg_panel"])
-        kw.setdefault("scrollbar_button_color", COLORS["border"])
-        kw.setdefault("scrollbar_button_hover_color", COLORS["accent_blue"])
+        kw.setdefault("scrollbar_button_color", COLORS["scrollbar"])
+        kw.setdefault("scrollbar_button_hover_color", COLORS["scrollbar_hover"])
         kw.setdefault("corner_radius", 0)
         super().__init__(master, **kw)
         self._cards: list[SkillCard] = []
