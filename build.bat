@@ -21,6 +21,7 @@ pyinstaller --noconfirm --onefile --windowed ^
     --hidden-import customtkinter ^
     --collect-submodules customtkinter ^
     --add-data "data\harnesses.yaml;data" ^
+    --add-data "data\taxonomy.yaml;data" ^
     --clean ^
     main.py
 
