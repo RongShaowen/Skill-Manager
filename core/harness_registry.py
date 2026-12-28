@@ -272,10 +272,15 @@ def resolve_attribution(
     home = home or os.path.expanduser("~")
     candidates = {_normalize(skill_path),
                   _normalize(os.path.realpath(skill_path))}
+    # Windows may spell home with an 8.3 short name in one place
+    # and the long name in another; match patterns under both.
+    homes = {home, os.path.realpath(home)}
     matches: list[tuple[Harness, str]] = []  # (harness, scope)
     for harness in registry.harnesses:
         for root in harness.roots:
-            regexes = _pattern_regex(root.pattern, home, project_roots)
+            regexes = [rx for h in homes
+                       for rx in _pattern_regex(root.pattern, h,
+                                                project_roots)]
             if any(rx.match(c) for rx in regexes for c in candidates):
                 matches.append((harness, root.scope))
                 break
