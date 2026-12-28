@@ -24,10 +24,10 @@ class SourceBadge(ctk.CTkLabel):
 
 
 class CategoryBadge(ctk.CTkLabel):
-    """Badge showing skill category (cross_platform/native/installed)."""
+    """Badge showing origin scope (shared/bundled/installed/unknown)."""
 
     def __init__(self, master, category: str, **kw):
-        labels = {"cross_platform": "跨平台", "native": "平台专属", "installed": "用户安装"}
+        labels = {"shared": "共用", "bundled": "自带", "installed": "我安装的", "unknown": "未识别"}
         text = labels.get(category, category)
         kw.setdefault("text", text)
         kw.setdefault("text_color", COLORS["badge_text"])
@@ -61,7 +61,7 @@ class SkillCard(ctk.CTkFrame):
         top_row.grid_columnconfigure(0, weight=1)
 
         SourceBadge(top_row, skill_info.source).grid(row=0, column=0, sticky="w")
-        CategoryBadge(top_row, skill_info.category).grid(row=0, column=1, padx=(6, 0), sticky="e")
+        CategoryBadge(top_row, skill_info.origin_scope).grid(row=0, column=1, padx=(6, 0), sticky="e")
 
         # Name
         name_label = ctk.CTkLabel(

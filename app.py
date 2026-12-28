@@ -120,7 +120,7 @@ class App(ctk.CTk):
         cat_counts = {}
         for s in skills:
             counts[s.source] = counts.get(s.source, 0) + 1
-            cat_counts[s.category] = cat_counts.get(s.category, 0) + 1
+            cat_counts[s.origin_scope] = cat_counts.get(s.category, 0) + 1
         self._sidebar.update_stats(counts, cat_counts)
         self._refresh_view()
 
@@ -128,7 +128,7 @@ class App(ctk.CTk):
         """Rebuild the card grid based on current filter and search."""
         skills = self._all_skills
         if self._current_filter != "all":
-            skills = [s for s in skills if s.category == self._current_filter]
+            skills = [s for s in skills if s.origin_scope == self._current_filter]
 
         query = self._search_var.get().strip().lower()
         if query:
@@ -168,7 +168,7 @@ class App(ctk.CTk):
                 cat_counts = {}
                 for s in self._all_skills:
                     counts[s.source] = counts.get(s.source, 0) + 1
-                    cat_counts[s.category] = cat_counts.get(s.category, 0) + 1
+                    cat_counts[s.origin_scope] = cat_counts.get(s.category, 0) + 1
                 self._sidebar.update_stats(counts, cat_counts)
                 self._refresh_view()
             else:

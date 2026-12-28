@@ -81,8 +81,9 @@ SOURCE_COLORS = {name: pair[0] for name, pair in SOURCE_BADGE_COLORS.items()}
 
 # Category badges are neutral by design (not visual noise).
 CATEGORY_COLORS = {
-    "cross_platform": COLORS["badge_text"],
-    "native":         COLORS["badge_text"],
+    "shared":         COLORS["badge_text"],
+    "bundled":        COLORS["badge_text"],
+    "unknown":        COLORS["badge_text"],
     "installed":      COLORS["badge_text"],
 }
 

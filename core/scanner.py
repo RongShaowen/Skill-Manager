@@ -1,11 +1,16 @@
 """Skill directory scanning and SKILL.md parsing."""
 
+import hashlib
 import os
 import re
 from dataclasses import dataclass, field
 
 import yaml
 
+from core.harness_registry import (
+    UNKNOWN_ATTRIBUTION, load_registry, resolve_attribution,
+)
+from core.taxonomy import classify, load_overrides, load_taxonomy
 from utils.paths import find_skill_dirs, skill_dir_size, format_size
 from utils.logger import get_logger
 
@@ -99,9 +104,15 @@ def _translate_desc(name: str, desc: str) -> str:
 
 @dataclass
 class SkillInfo:
+    """SkillInfo v2 (P1-2): attribution (C2) + capability (C3).
+
+    ``category`` is the capability-domain id; the old origin
+    meaning moved to ``origin_scope`` (shared/bundled/installed/
+    unknown) and is never reused under the old name.
+    """
     name: str
     description: str
-    source: str
+    source: str  # legacy scanner source, kept for display/debug
     path: str
     version: str = "-"
     license_: str = ""
@@ -109,31 +120,32 @@ class SkillInfo:
     files: list[str] = field(default_factory=list)
     size: str = "0 B"
     raw_files: list[str] = field(default_factory=list)
-    category: str = "cross_platform"  # cross_platform / native / installed
-    cn_description: str = ""  # Chinese translation of description
+    cn_description: str = ""
+    # C2 attribution
+    harness_id: str = "unknown"
+    callable_by: list[str] = field(default_factory=lambda: ["unknown"])
+    scope: str = "unknown"  # user | project | global | unknown
+    evidence: str = "unknown"  # verified | inferred | unknown
+    origin_scope: str = "unknown"  # shared | bundled | installed | unknown
+    writable: bool = False
+    # C3 capability classification
+    category: str = "unclassified"
+    category_source: str = "unknown"
+    tags: list[str] = field(default_factory=list)
+    content_hash: str = ""
+    multi_registration: bool = False
+    frontmatter: dict = field(default_factory=dict, repr=False)
+
+    @property
+    def id(self) -> str:
+        return f"{self.harness_id}/{self.scope}/{self.name}"
 
     @property
     def is_readonly(self) -> bool:
-        return self.source in ("builtin", "compose")
-
+        return not self.writable
 
 
 _FRONT_MATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
-
-
-def _classify_skill(source: str, platforms: list[str]) -> str:
-    """Classify a skill's category based on source and platforms."""
-    # Preset platform sources: MiMoCode builtin (cross-platform or native)
-    if source == "builtin":
-        return "native" if (platforms and len(platforms) <= 2) else "cross_platform"
-    # All user-installed / discovered / third-party sources
-    if source in ("user", "installed", "discovered", "compose",
-                  "claude", "agent", "codex", "trae", "cursor",
-                  "windsurf", "continue", "aider", "mcp",
-                  "github_copilot", "cline"):
-        return "installed"
-    # Fallback for any future source
-    return "installed"
 
 
 def parse_skill_md(skill_dir: str) -> SkillInfo | None:
@@ -178,7 +190,12 @@ def parse_skill_md(skill_dir: str) -> SkillInfo | None:
         _log.warning("Cannot list dir %s: %s", skill_dir, e)
 
     size = format_size(skill_dir_size(skill_dir))
-
+    try:
+        with open(skill_md, "rb") as f:
+            content_hash = hashlib.sha256(f.read()).hexdigest()[:16]
+    except OSError:
+        content_hash = ""
+    tags = meta.get("tags")
     return SkillInfo(
         name=name,
         description=description,
@@ -190,18 +207,80 @@ def parse_skill_md(skill_dir: str) -> SkillInfo | None:
         files=files,
         raw_files=files,
         size=size,
-        category="installed",  # placeholder; corrected in scan_all_skills()
         cn_description=_translate_desc(name, description),
+        tags=[str(x) for x in tags] if isinstance(tags, list) else [],
+        content_hash=content_hash,
+        frontmatter=meta,
     )
 
 
 def scan_all_skills() -> list[SkillInfo]:
-    """Scan all skill sources and return a list of SkillInfo."""
-    skills = []
+    """Scan all skill sources, resolving attribution + category.
+
+    Dedup key is (harness, scope, name): the same skill name
+    registered in multiple harnesses is kept and flagged
+    multi_registration, never silently dropped (P1-4).
+    """
+    try:
+        registry = load_registry()
+    except Exception as e:  # registry broken: explicit unknown, no crash
+        _log.error("harness registry unavailable: %s", e)
+        registry = None
+    try:
+        taxonomy = load_taxonomy()
+        overrides = load_overrides()
+    except Exception as e:
+        _log.error("taxonomy unavailable: %s", e)
+        taxonomy, overrides = None, {}
+
+    skills: list[SkillInfo] = []
+    seen: set[tuple[str, str, str]] = set()
     for source, skill_dir in find_skill_dirs():
         info = parse_skill_md(skill_dir)
-        if info:
-            info.source = source
-            info.category = _classify_skill(source, info.platforms)
-            skills.append(info)
+        if not info:
+            continue
+        info.source = source
+        _resolve_attribution(info, registry)
+        key = (info.harness_id, info.scope, info.name)
+        if key in seen:
+            continue
+        seen.add(key)
+        if taxonomy is not None:
+            result = classify(
+                taxonomy, info.name, info.description,
+                frontmatter=info.frontmatter,
+                override=overrides.get(info.id))
+            info.category = result.category
+            info.category_source = result.source
+        skills.append(info)
+
+    name_counts: dict[str, int] = {}
+    for s in skills:
+        name_counts[s.name] = name_counts.get(s.name, 0) + 1
+    for s in skills:
+        s.multi_registration = name_counts[s.name] > 1
     return skills
+
+
+def _resolve_attribution(info: SkillInfo, registry) -> None:
+    attribution = UNKNOWN_ATTRIBUTION
+    if registry is not None:
+        attribution = resolve_attribution(registry, info.path)
+        if attribution.harness_id == "unknown":
+            # Path did not match (e.g. discovered elsewhere): fall
+            # back to the legacy source mapping, still explicit.
+            harness = registry.by_legacy_source(info.source)
+            if harness is not None:
+                info.harness_id = harness.id
+                info.callable_by = [harness.id]
+                info.scope = "user"
+                info.evidence = harness.evidence
+                info.origin_scope = harness.origin_scope
+                info.writable = harness.writable
+                return
+    info.harness_id = attribution.harness_id
+    info.callable_by = list(attribution.callable_by)
+    info.scope = attribution.scope
+    info.evidence = attribution.evidence
+    info.origin_scope = attribution.origin_scope
+    info.writable = attribution.writable
