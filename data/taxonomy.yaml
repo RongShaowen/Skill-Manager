@@ -1,0 +1,40 @@
+# Capability taxonomy — declarative classification (C3).
+# Schema and priority rules: docs/redesign/ROADMAP.md section 1.4.
+# Priority: user override -> frontmatter -> keyword rules ->
+# unclassified. Confidence below threshold never forces a class.
+version: 1
+confidence_threshold: 0.6
+categories:
+  - id: doc_writing
+    label_key: category.doc_writing
+    keywords: [docx, markdown, writing, document, changelog, internal-comms, 文档, 写作]
+  - id: presentation
+    label_key: category.presentation
+    keywords: [pptx, ppt, slides, presentation, deck, 幻灯片, 演示]
+  - id: spreadsheet
+    label_key: category.spreadsheet
+    keywords: [xlsx, spreadsheet, excel, sheets, 表格, 数据表]
+  - id: code_engineering
+    label_key: category.code_engineering
+    keywords: [python, code, tdd, testing, refactor, debug, 代码, 编程, 测试]
+  - id: design_frontend
+    label_key: category.design_frontend
+    keywords: [frontend, design, ui, ux, css, 前端, 设计]
+  - id: research
+    label_key: category.research
+    keywords: [research, arxiv, paper, literature, 研究, 论文, 检索]
+  - id: collab_office
+    label_key: category.collab_office
+    keywords: [lark, feishu, calendar, mail, approval, 飞书, 日历, 邮件, 审批]
+  - id: media_content
+    label_key: category.media_content
+    keywords: [canvas, copywriting, seo, video, image, 文案, 视频, 图片]
+  - id: security_audit
+    label_key: category.security_audit
+    keywords: [security, audit, vulnerability, 安全, 审计]
+  - id: ops_runtime
+    label_key: category.ops_runtime
+    keywords: [mcp, loop, runtime, deploy, encoding, 运维, 部署]
+  - id: unclassified
+    label_key: category.unclassified
+    keywords: []
