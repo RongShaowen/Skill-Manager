@@ -249,7 +249,11 @@ def _pattern_regex(pattern: str, home: str,
 
 
 def _normalize(path: str) -> str:
-    return os.path.normpath(path).replace("\\", "/")
+    normalized = os.path.normpath(path).replace("\\", "/")
+    # Windows realpath may return an extended-length \\?\ prefix.
+    if normalized.startswith("//?/"):
+        normalized = normalized[4:]
+    return normalized
 
 
 def resolve_attribution(
