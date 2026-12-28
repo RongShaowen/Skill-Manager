@@ -1,0 +1,180 @@
+# Harness registry — single source of truth for C2 attribution.
+# Schema and rules: docs/redesign/ROADMAP.md section 1.2.
+# evidence: verified requires evidence_ref; speculative paths from
+# the old preset list stay "inferred" and must not be presented as
+# confirmed callable. invocation_style generates the detail-page
+# invocation text; never fabricate a slash command for a harness
+# that does not have one.
+version: 1
+harnesses:
+  - id: mimocode_builtin
+    label_key: harness.mimocode_builtin
+    legacy_source: builtin
+    kind: agent
+    origin_scope: bundled
+    roots:
+      - {scope: global, pattern: "~/.local/share/mimocode/builtin_skills/*/skills/*"}
+    evidence: verified
+    evidence_ref: "MiMoCode 内置技能目录（v1.4.1 扫描预设实测）"
+    writable: false
+    sync_target: false
+    invocation_style: slash
+  - id: mimocode_compose
+    label_key: harness.mimocode_compose
+    legacy_source: compose
+    kind: agent
+    origin_scope: bundled
+    roots:
+      - {scope: global, pattern: "~/.local/share/mimocode/compose/*/skills/*"}
+    evidence: verified
+    evidence_ref: "MiMoCode compose 技能目录（v1.4.1 扫描预设实测）"
+    writable: false
+    sync_target: false
+    invocation_style: slash
+  - id: mimocode_user
+    label_key: harness.mimocode_user
+    legacy_source: user
+    kind: agent
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.mimocode/skills/*"}
+    evidence: verified
+    evidence_ref: "MiMoCode 用户技能目录（v1.4.1 扫描预设实测）"
+    writable: true
+    sync_target: true
+    invocation_style: slash
+  - id: claude_code
+    label_key: harness.claude_code
+    legacy_source: claude
+    kind: cli
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.claude/skills/*"}
+      - {scope: project, pattern: "{project}/.claude/skills/*"}
+    evidence: verified
+    evidence_ref: "Claude Code 官方 skills 目录"
+    writable: true
+    sync_target: true
+    invocation_style: slash
+  - id: agents_shared
+    label_key: harness.agents_shared
+    legacy_source: agent
+    kind: shared
+    origin_scope: shared
+    roots:
+      - {scope: user, pattern: "~/.agents/skills/*"}
+      - {scope: project, pattern: "{project}/.agents/skills/*"}
+    evidence: inferred
+    evidence_ref: "跨工具共享技能目录约定；具体哪些 harness 读取需逐项验证后升级"
+    writable: true
+    sync_target: true
+    invocation_style: natural_language
+  - id: codex
+    label_key: harness.codex
+    legacy_source: codex
+    kind: cli
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.codex/skills/*"}
+    evidence: verified
+    evidence_ref: "Codex 全局 skills 目录；调用方式为 $<skill-name> mention"
+    writable: true
+    sync_target: false
+    invocation_style: mention
+  - id: trae
+    label_key: harness.trae
+    legacy_source: trae
+    kind: ide
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.trae/skills/*"}
+    evidence: inferred
+    evidence_ref: "v1.4.1 扫描预设，未经官方文档确认"
+    writable: true
+    sync_target: false
+    invocation_style: none
+  - id: cursor
+    label_key: harness.cursor
+    legacy_source: cursor
+    kind: ide
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.cursor/skills/*"}
+      - {scope: project, pattern: "{project}/.cursor/skills/*"}
+    evidence: inferred
+    evidence_ref: "v1.4.1 扫描预设，未经官方文档确认"
+    writable: true
+    sync_target: false
+    invocation_style: none
+  - id: windsurf
+    label_key: harness.windsurf
+    legacy_source: windsurf
+    kind: ide
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.windsurf/skills/*"}
+    evidence: inferred
+    evidence_ref: "v1.4.1 扫描预设，未经官方文档确认"
+    writable: true
+    sync_target: false
+    invocation_style: none
+  - id: cline
+    label_key: harness.cline
+    legacy_source: cline
+    kind: ide
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.cline/skills/*"}
+    evidence: inferred
+    evidence_ref: "v1.4.1 扫描预设，未经官方文档确认"
+    writable: true
+    sync_target: false
+    invocation_style: none
+  - id: continue_dev
+    label_key: harness.continue_dev
+    legacy_source: continue
+    kind: ide
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.continue/skills/*"}
+    evidence: inferred
+    evidence_ref: "speculative 路径（ROADMAP 1.2 明确降级），不得宣称确认可调用"
+    writable: true
+    sync_target: false
+    invocation_style: none
+  - id: aider
+    label_key: harness.aider
+    legacy_source: aider
+    kind: cli
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.aider/skills/*"}
+    evidence: inferred
+    evidence_ref: "speculative 路径（ROADMAP 1.2 明确降级），不得宣称确认可调用"
+    writable: true
+    sync_target: false
+    invocation_style: none
+  - id: mcp_generic
+    label_key: harness.mcp_generic
+    legacy_source: mcp
+    kind: protocol
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.mcp/skills/*"}
+    evidence: inferred
+    evidence_ref: "speculative 路径（ROADMAP 1.2 明确降级），不得宣称确认可调用"
+    writable: true
+    sync_target: false
+    invocation_style: none
+  - id: github_copilot
+    label_key: harness.github_copilot
+    legacy_source: github_copilot
+    kind: ide
+    origin_scope: installed
+    roots:
+      - {scope: user, pattern: "~/.github/copilot/skills/*"}
+    evidence: inferred
+    evidence_ref: "speculative 路径（ROADMAP 1.2 明确降级），不得宣称确认可调用"
+    writable: true
+    sync_target: false
+    invocation_style: none
