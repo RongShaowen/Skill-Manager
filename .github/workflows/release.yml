@@ -19,6 +19,8 @@ jobs:
       # ADR 0001 guard + tests gate every release.
       - name: No-fetch guard
         run: python scripts/check_no_fetch.py
+      - name: Install test dependencies
+        run: pip install "PyYAML==6.0.2"
       - name: Unit tests
         run: python -m unittest discover -s tests -v
 
