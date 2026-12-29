@@ -6,7 +6,7 @@
 ; overrides this default with /DMyAppVersion=<version> and CI
 ; verifies the default matches _version.py (tests/test_version.py).
 #ifndef MyAppVersion
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.1.0"
 #endif
 #define MyAppPublisher "MiMoCode"
 #define MyAppExeName "SkillManager.exe"

@@ -6,4 +6,4 @@ release workflow overrides with /DMyAppVersion and CI verifies
 against this file (tests/test_version.py).
 """
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
