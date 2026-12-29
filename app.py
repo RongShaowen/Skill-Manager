@@ -47,7 +47,7 @@ class App(ctk.CTk):
         self.geometry(f"+{x}+{y}")
 
         self._all_skills: list[SkillInfo] = []
-        self._current_filter = "all"
+        self._filters = {"origin": "all", "category": "all", "harness": "all"}
         self._debounce_id = None
 
         self._build_ui()
@@ -102,7 +102,8 @@ class App(ctk.CTk):
         # ── Detail panel ──────────────────────────────────────
         self._detail = DetailPanel(
             self, on_delete=self._on_delete, on_open_dir=self._on_open_dir,
-            on_sync=self._on_sync
+            on_sync=self._on_sync,
+            on_change_category=self._on_change_category,
         )
         self._detail.grid(row=0, column=2, sticky="nsew")
 
@@ -116,36 +117,51 @@ class App(ctk.CTk):
 
     def _set_skills(self, skills: list[SkillInfo]):
         self._all_skills = skills
-        counts = {}
-        cat_counts = {}
+        origin_counts, category_counts, harness_counts = {}, {}, {}
         for s in skills:
-            counts[s.source] = counts.get(s.source, 0) + 1
-            cat_counts[s.origin_scope] = cat_counts.get(s.category, 0) + 1
-        self._sidebar.update_stats(counts, cat_counts)
+            origin_counts[s.origin_scope] = \
+                origin_counts.get(s.origin_scope, 0) + 1
+            category_counts[s.category] = \
+                category_counts.get(s.category, 0) + 1
+            for h in s.callable_by:
+                harness_counts[h] = harness_counts.get(h, 0) + 1
+        self._sidebar.update_stats(len(skills), origin_counts,
+                                   category_counts, harness_counts)
         self._refresh_view()
 
     def _refresh_view(self):
-        """Rebuild the card grid based on current filter and search."""
         skills = self._all_skills
-        if self._current_filter != "all":
-            skills = [s for s in skills if s.origin_scope == self._current_filter]
-
+        f = self._filters
+        if f["origin"] != "all":
+            skills = [s for s in skills if s.origin_scope == f["origin"]]
+        if f["category"] != "all":
+            skills = [s for s in skills if s.category == f["category"]]
+        if f["harness"] != "all":
+            skills = [s for s in skills if f["harness"] in s.callable_by]
         query = self._search_var.get().strip().lower()
         if query:
-            skills = [
-                s for s in skills
-                if query in s.name.lower()
-                or query in s.description.lower()
-                or query in s.cn_description.lower()
-            ]
-
-        self._count_label.configure(text=f"{len(skills)} / {len(self._all_skills)}")
+            skills = [s for s in skills if query in " ".join([
+                s.name, s.description, s.cn_description,
+                t(f"category.{s.category}"),
+                " ".join(t(f"harness.{h}") for h in s.callable_by),
+            ]).lower()]
+        self._count_label.configure(text=t(
+            "count_showing", shown=len(skills),
+            total=len(self._all_skills)))
         self._card_grid.populate(skills)
 
     # ── Event handlers ──────────────────────────────────────
-    def _on_filter(self, source: str):
-        self._current_filter = source
+    def _on_filter(self, filters: dict):
+        self._filters = filters
         self._refresh_view()
+
+    def _on_change_category(self, skill: SkillInfo, category: str):
+        from core.taxonomy import save_override
+        save_override(skill.id, category)
+        skill.category = category
+        skill.category_source = "user_override"
+        self._set_skills(self._all_skills)
+        self._detail.show_skill(skill)
 
     def _on_search(self, *_):
         """Debounced search: wait 300 ms after last keystroke."""
@@ -161,16 +177,10 @@ class App(ctk.CTk):
         msg = t("delete_msg", name=skill.name, path=skill.path)
         if messagebox.askyesno(t("delete_confirm"), msg):
             if delete_skill(skill.path, source=skill.source):
-                self._all_skills = [s for s in self._all_skills if s.path != skill.path]
+                self._all_skills = [s for s in self._all_skills
+                                    if s.path != skill.path]
                 self._detail.show_empty()
-                # Update stats
-                counts = {}
-                cat_counts = {}
-                for s in self._all_skills:
-                    counts[s.source] = counts.get(s.source, 0) + 1
-                    cat_counts[s.origin_scope] = cat_counts.get(s.category, 0) + 1
-                self._sidebar.update_stats(counts, cat_counts)
-                self._refresh_view()
+                self._set_skills(self._all_skills)
             else:
                 messagebox.showerror(t("delete_fail"), t("delete_fail"))
 
@@ -183,7 +193,8 @@ class App(ctk.CTk):
         if not targets:
             return
         target_names = ", ".join(targets)
-        msg = t("sync_msg", name=skill.name) + f"\n\n{target_names}"
+        msg = (t("sync_msg", name=skill.name) + f"\n\n{target_names}"
+               + f"\n\n{t('sync_explain')}")
         if messagebox.askyesno(t("sync_title"), msg):
             try:
                 for target in targets:

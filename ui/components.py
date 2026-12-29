@@ -2,9 +2,10 @@
 
 import customtkinter as ctk
 from ui.theme import (
-    COLORS, FONT_CARD_NAME, FONT_CARD_DESC, FONT_BADGE,
+    COLORS, FONT_CARD_NAME, FONT_CARD_DESC, FONT_BADGE, FONT_SMALL,
     SOURCE_BADGE_COLORS, CARD_RADIUS,
 )
+from utils.i18n import t
 
 
 class SourceBadge(ctk.CTkLabel):
@@ -13,7 +14,7 @@ class SourceBadge(ctk.CTkLabel):
     def __init__(self, master, source: str, **kw):
         text_color, bg_color = SOURCE_BADGE_COLORS.get(
             source, (COLORS["badge_text"], COLORS["badge_bg"]))
-        kw.setdefault("text", source.upper())
+        kw.setdefault("text", t(f"harness.{source}") if "." not in source else source)
         kw.setdefault("text_color", text_color)
         kw.setdefault("font", FONT_BADGE)
         kw.setdefault("fg_color", bg_color)
@@ -24,11 +25,10 @@ class SourceBadge(ctk.CTkLabel):
 
 
 class CategoryBadge(ctk.CTkLabel):
-    """Badge showing origin scope (shared/bundled/installed/unknown)."""
+    """Badge showing capability category (unclassified stays muted)."""
 
     def __init__(self, master, category: str, **kw):
-        labels = {"shared": "共用", "bundled": "自带", "installed": "我安装的", "unknown": "未识别"}
-        text = labels.get(category, category)
+        text = t(f"category.{category}")
         kw.setdefault("text", text)
         kw.setdefault("text_color", COLORS["badge_text"])
         kw.setdefault("font", FONT_BADGE)
@@ -60,8 +60,8 @@ class SkillCard(ctk.CTkFrame):
         top_row.grid(row=0, column=0, padx=12, pady=(10, 0), sticky="ew")
         top_row.grid_columnconfigure(0, weight=1)
 
-        SourceBadge(top_row, skill_info.source).grid(row=0, column=0, sticky="w")
-        CategoryBadge(top_row, skill_info.origin_scope).grid(row=0, column=1, padx=(6, 0), sticky="e")
+        SourceBadge(top_row, skill_info.harness_id).grid(row=0, column=0, sticky="w")
+        CategoryBadge(top_row, skill_info.category).grid(row=0, column=1, padx=(6, 0), sticky="e")
 
         # Name
         name_label = ctk.CTkLabel(
@@ -84,10 +84,22 @@ class SkillCard(ctk.CTkFrame):
             text_color=COLORS["text_secondary"], anchor="w",
             wraplength=220, justify="left"
         )
-        desc_label.grid(row=2, column=0, padx=12, pady=(4, 10), sticky="w")
+        desc_label.grid(row=2, column=0, padx=12, pady=(4, 6), sticky="w")
+
+        footer_bits = [b for b in (
+            t(skill_info.origin_scope),
+            f"v{skill_info.version}" if skill_info.version != "-" else "",
+            skill_info.size,
+            t("detail_multi") if skill_info.multi_registration else "",
+        ) if b]
+        footer = ctk.CTkLabel(
+            self, text=" · ".join(footer_bits), font=FONT_SMALL,
+            text_color=COLORS["text_dim"], anchor="w",
+        )
+        footer.grid(row=3, column=0, padx=12, pady=(0, 10), sticky="w")
 
         # Bind click
-        for widget in [self, name_label, desc_label]:
+        for widget in [self, name_label, desc_label, footer]:
             widget.bind("<Button-1>", self._clicked)
             widget.bind("<Enter>", self._on_enter)
             widget.bind("<Leave>", self._on_leave)
@@ -143,6 +155,14 @@ class ScrollableCardGrid(ctk.CTkScrollableFrame):
         self._cards.clear()
         self._selected_card = None
 
+        if not skills:
+            empty = ctk.CTkLabel(
+                self, text=t("empty_result"), font=FONT_CARD_DESC,
+                text_color=COLORS["text_dim"],
+            )
+            empty.grid(row=0, column=0, padx=24, pady=48)
+            self._cards = [empty]
+            return
         cols = max(1, (self.winfo_width() - 20) // 250) if self.winfo_width() > 250 else 3
 
         # Pre-create all cards in batch
